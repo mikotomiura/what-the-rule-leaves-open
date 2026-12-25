@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use or show this work, please cite it."
+type: software
+title: "What the Rule Leaves Open"
+abstract: >-
+  A two-minute browser piece in which a line crosses a relief and the cut beneath it sounds, with the workbench on which
+  three choices left open by the rule (grid, rounding, export) were tried, recordings, audio examples, and the scripts
+  for the values and figures.
+authors:
+  - family-names: Miura
+    given-names: Mikoto
+    affiliation: Independent Researcher
+    orcid: "https://orcid.org/0009-0000-4196-0508"
+  - family-names: Harada
+    given-names: Yuusuke
+    affiliation: "Graduate School of Humanities and Social Sciences, Hiroshima University, Japan"
+    orcid: "https://orcid.org/0009-0006-7252-5115"
+doi: 10.5281/zenodo.25620783
+repository-code: "https://github.com/mikotomiura/what-the-rule-leaves-open"
+url: "https://mikotomiura.github.io/what-the-rule-leaves-open/"
+license:
+  - MIT
+  - CC-BY-4.0
+version: 1.0.0
+date-released: 2026-12-25
+keywords: [generative art, sonification, relief, procedural form, browser-based art]

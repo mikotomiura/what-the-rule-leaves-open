@@ -1,0 +1,324 @@
+{
+ "title": "What the Rule Leaves Open",
+ "start": "Begin",
+ "steps": [
+  {
+   "name": "Entrance",
+   "say": "There is a rule that makes a relief from a point on a map of emotion. Here you listen to what that rule leaves open. There will be sound: please have earphones or speakers ready."
+  },
+  {
+   "name": "Cut",
+   "say": "The relief has been cut straight across at the front. What you hear is the shape of that cut, turned directly into a wave. Its hills and valleys repeat 220 times a second."
+  },
+  {
+   "name": "Grid",
+   "say": "The rule does not say at how many points to compute the surface. Now there are {N}. Keep doubling the points, and when you think the sound no longer changes, press “No longer changes”.",
+   "after": "Now {N} points. The spectral centroid is {hz} Hz; the difference from the previous sound is {diff} dB. With each doubling the number grows about 1.4 times, and the change in the sound gets smaller.",
+   "markedNow": "Your ear stopped at {mark} points. The centroid is now {markHz} Hz. Please keep doubling from here.",
+   "markedEnd": "Your ear stopped at {mark} points. The centroid is {markHz} Hz. This is as many points as we prepared. The number itself does not stop as long as points are added.",
+   "marked": "Your ear stopped at {mark} points, where the centroid was {markHz} Hz. Now, at {N} points, it is {hz} Hz. The number does not stop as long as points are added.",
+   "double": "Double the points",
+   "again": "Back to 32 points",
+   "same": "No longer changes"
+  },
+  {
+   "name": "Rounding",
+   "say": "The steepest places are along the zero lines. How wide to round them is also left open by the rule. Now they are not rounded.",
+   "on": "Rounded. This time the number stops even as points are added. In exchange, the relief changes shape near the zero lines, and there is less high sound.",
+   "a": "Not rounded",
+   "b": "Rounded"
+  },
+  {
+   "name": "Edge",
+   "say": "Only here we set the rule aside and listen to the simplest wave. Exactly 5 waves fit in the domain. The right edge meets the left edge smoothly, and the sound is a pure tone.",
+   "on": "Now there are 5.25 waves. The right and left edges no longer meet, and there is a step. The step sounds at every repeat. The centroid is {hz} Hz.",
+   "a": "5 waves",
+   "b": "5.25 waves"
+  },
+  {
+   "name": "Export",
+   "say": "On the left, a deep surface; on the right, a shallow one. Exported on the same scale, the difference in depth is a difference in loudness.",
+   "on": "Now each is exported with its own minimum at 0 and maximum at 1. The difference in depth is gone, and both sound at the same height of wave. Only the difference in timbre remains.",
+   "a": "Same scale",
+   "b": "Each on its own",
+   "deep": "Deep surface",
+   "shallow": "Shallow surface"
+  },
+  {
+   "name": "Abyss",
+   "says": [
+    "An abyss lying in the depths of the heart, and a fierce impulse with nowhere to go.",
+    "The moment they are brought out into the world, they are mercilessly pared away by the outline called reality.",
+    "I grind my own body to powder to round off their sharpness,",
+    "I must grind my own body to powder to round off their sharpness, and force them into a shape this world can receive."
+   ],
+   "basis": [
+    "Under the rule alone, the surface grows steeper as points are added, with no upper limit to the slope. Proved (Proposition A.2).",
+    "To give it a shape, the number of points and the edges must be decided. The rule does not decide them.",
+    "Rounding puts an upper limit on the slope, and changes the shape by that much. Proved (Proposition A.3).",
+    "Fitting each surface to the same frame makes the differences in depth vanish exactly. Proved (Proposition 2). The words above are the maker’s own; the paper says nothing about how a viewer will feel."
+   ]
+  }
+ ],
+ "trace": {
+  "number": "Spectral centroid (Hz)",
+  "change": "Difference from the previous sound (dB)",
+  "ear": "Your ear stopped"
+ },
+ "silent": "The sound is off.",
+ "note1024": "On screen, the surface is drawn with up to 512 points and the particles with up to 1024.",
+ "prev": "Back",
+ "next": "Next",
+ "free": "Explore freely",
+ "piece": "Listen through",
+ "ui": {
+  "relief": "Relief",
+  "space": "Parameter space",
+  "map": "Concept map",
+  "wavecap": "One period of the sound. The same shape as the cut through the relief",
+  "sound": "Sound",
+  "silentOn": "What the rule leaves open",
+  "follow": "Follow the rule",
+  "drop": "Set it aside",
+  "o1": "1 octave",
+  "o4": "4 octaves",
+  "common": "Common scale",
+  "minmax": "Min–max",
+  "volume": "Volume",
+  "input": "Input to the rule",
+  "grid": "Grid N",
+  "eps": "Smoothing ε",
+  "octaves": "Layers",
+  "export": "Export",
+  "aGl": "3D view of the relief and particles. Drag to turn it.",
+  "aTrace": "Spectral centroid, and difference from the previous sound, at each number of points",
+  "aBasis": "Kinds of evidence",
+  "stop": "Stop sound",
+  "play": "Play sound",
+  "webgl": "This page needs WebGL2. Please open it in a recent Chrome, Safari or Firefox.",
+  "f": "Frequency f",
+  "g": "Exponent γ",
+  "s": "Amplitude s",
+  "now": "Current setting",
+  "V": "Valence V",
+  "A": "Arousal A",
+  "speccap": "Strength of the harmonics. Solid red: amplitude centroid, <b>{a} Hz</b>. Dotted: power centroid, <b>{p} Hz</b>. The grid can hold up to {top} kHz",
+  "sp1": "Place every surface the rule can make as a particle, and they form one parallelogram, not a box. There are three parameters but only two directions to move in.",
+  "sp2": "Min–max export removes the direction of amplitude s, and the particles collapse onto one face of the box.",
+  "sp3": "Set the rule aside and the three can be chosen separately: the particles fill the box.",
+  "sp4": "Even without the rule, min–max export removes the direction of amplitude s, and the particles fill only one face of the box.",
+  "oct4": "Four octaves layered, as in the paper. What sounds is one cut line, and a different cut would sound different. The amplitude centroid is {a} Hz.",
+  "seam4": "f is not an integer, so there is a step at the seam of the domain. With more points, the centroid keeps rising.",
+  "eps4": "Once the grid resolves the smoothed width, the centroid no longer moves.",
+  "grow4": "With more points the centroid rises here too. This is seen by computation; the paper has no proof of it.",
+  "base": "The waves repeat at f × 44 Hz = {w} Hz. The amplitude centroid is {a} Hz, the power centroid {p} Hz.",
+  "half": "f is a half-integer, so heights meet at the seam of the domain and only the slope breaks.",
+  "seam": "f is not an integer, so there is a step at the seam of the domain, and particles gather there too.",
+  "round": "The zero lines are smoothed. Once the grid resolves the smoothed width, neither centroid moves.",
+  "soften": "Round",
+  "grow": "With a finer grid the rule stays the same but higher harmonics are added, and only the amplitude centroid rises much.",
+  "same": "Every surface has the same loudness.",
+  "level": "Loudness is {db} dB relative to the deepest surface.",
+  "maphead": "Quantities are points, relations are lines. Black: sets. Red: removes. Blue: measures. Ochre: the maker’s decision. The kind of line shows the kind of evidence. Press a point to keep only its lines.",
+  "noline": "No line reaches this point.",
+  "point": "{l}. {n}",
+  "rel": "{a} {r} {b}",
+  "reft": "{b}, {r}",
+  "決める": "sets",
+  "消す": "removes",
+  "測る": "measures",
+  "all": "All evidence",
+  "定義": "Definition in the rule",
+  "定理": "Theorem or proposition (proved)",
+  "予想": "Conjecture (no proof)",
+  "計算": "Computation only",
+  "実験": "Experiment",
+  "作り手の決定": "Maker’s decision",
+  "abyss": "Abyss",
+  "touch": "How much of the sharpness to keep",
+  "cut": "Pare",
+  "press": "Force in",
+  "deepsay": "The red line across the front is what sounds: one cut through this abyss. Its centroid is {a} Hz.",
+  "deepcut": "The rising pillars are cut off at the height of the frame.",
+  "deepround": "Powder fills in the sharpness away from the rift.",
+  "deeppress": "Even the rift is shallow now, and the sound is quieter."
+ },
+ "map": {
+  "maker": [
+   "Maker",
+   "The person who decides what the rule does not."
+  ],
+  "V": [
+   "Valence V",
+   "Input. From -1 to 1."
+  ],
+  "A": [
+   "Arousal A",
+   "Input. From -1 to 1."
+  ],
+  "s": [
+   "Amplitude s",
+   "Depth of the relief. 0.06 to 0.30."
+  ],
+  "gamma": [
+   "Exponent γ",
+   "Signed power that shapes the relief. 0.9 to 2.6."
+  ],
+  "f": [
+   "Frequency f",
+   "Number of waves per domain. 3 to 7."
+  ],
+  "eps": [
+   "Smoothing ε",
+   "Width over which the zero lines are rounded."
+  ],
+  "H": [
+   "Relief H",
+   "The height map. The surface on screen and the source of the sound."
+  ],
+  "scale": [
+   "Common scale",
+   "One height scale shared by all the works."
+  ],
+  "minmax": [
+   "Min–max export",
+   "Sets each surface’s own minimum to 0 and maximum to 1."
+  ],
+  "grid": [
+   "Grid N",
+   "At how many points the surface is computed."
+  ],
+  "edge": [
+   "Domain edge",
+   "If f is neither an integer nor a half-integer, there is a step at the seam."
+  ],
+  "slope": [
+   "Steepest slope",
+   "The largest slope of the surface."
+  ],
+  "C": [
+   "Spectral centroid",
+   "Mean frequency weighted by amplitude. Weighted by power instead, it hardly moves with the grid."
+  ],
+  "Cb": [
+   "Band-fixed centroid",
+   "A centroid weighted by the square and measured up to a chosen frequency."
+  ],
+  "Sq": [
+   "Roughness Sq",
+   "Standard deviation of the heights."
+  ],
+  "acc": [
+   "Classification accuracy",
+   "How often a classifier tells two groups of surfaces apart."
+  ],
+  "feel": [
+   "What people feel",
+   "No line reaches it. The paper ran no experiment with people and says nothing about it."
+  ],
+  "r1": [
+   "s = 0.06 + 0.24 q, with q = (1 − V)/2. Only V sets s.",
+   "Eq. (1)"
+  ],
+  "r2": [
+   "γ is set by both V and A. The weight of V is 0.35.",
+   "Eq. (1)"
+  ],
+  "r3": [
+   "γ is set by both V and A. The weight of A is 0.65.",
+   "Eq. (1)"
+  ],
+  "r4": [
+   "f = 3 + 4p, with p = (A + 1)/2.",
+   "Eq. (1)"
+  ],
+  "r5": [
+   "Once f and s are chosen, γ is fixed. Three parameters, two degrees of freedom.",
+   "Proposition 1"
+  ],
+  "r6": [
+   "Once f and s are chosen, γ is fixed. Three parameters, two degrees of freedom.",
+   "Proposition 1"
+  ],
+  "r7": [
+   "The height is s · sign(F)|F|^(1/γ).",
+   "Section 2"
+  ],
+  "r8": [
+   "The height is s · sign(F)|F|^(1/γ).",
+   "Section 2"
+  ],
+  "r9": [
+   "The field F is built from products of sines of frequency f.",
+   "Eq. (3)"
+  ],
+  "r10": [
+   "When each surface is rescaled on its own, s cancels exactly.",
+   "Proposition 2"
+  ],
+  "r11": [
+   "Roughness is proportional to s.",
+   "Proposition A.4"
+  ],
+  "r12": [
+   "If the sampled values are symmetric about 0, roughness does not decrease with γ.",
+   "Proposition A.4"
+  ],
+  "r13": [
+   "For γ > 1 the steepest slope grows as N^(1−1/γ). No value is independent of the grid.",
+   "Proposition A.2"
+  ],
+  "r14": [
+   "With smoothing, the bound on the slope no longer depends on the grid. In exchange the shape changes by at most ε^(1/γ).",
+   "Proposition A.3"
+  ],
+  "r15": [
+   "In one dimension with γ = 1, integer f and N > 2f, the centroid is exactly f.",
+   "Theorem A.8 (iii)"
+  ],
+  "r16": [
+   "In one dimension with γ > 1 and zero phase, the centroid grows as N^(1−1/γ).",
+   "Theorem A.8 (i)"
+  ],
+  "r17": [
+   "With four octaves layered, the centroid keeps growing with the grid even for γ < 1. There is no proof.",
+   "Conjecture 1"
+  ],
+  "r18": [
+   "In one dimension with γ = 1, a step at the seam makes the centroid grow as N / log N.",
+   "Corollary A.9"
+  ],
+  "r19": [
+   "With four octaves too, growth is faster for γ ≤ 1.25 when f is not an integer (N ≤ 4096).",
+   "Table 2, row 4"
+  ],
+  "r20": [
+   "For a periodic, band-limited surface the value does not depend on the grid.",
+   "Proposition 4"
+  ],
+  "r21": [
+   "Fixing the band and weighting by the square reduces the growth caused by the edge. It does not remove it.",
+   "Table 2, row 4"
+  ],
+  "r22": [
+   "Checks whether an intended difference reached the roughness. Direction and order were as predicted, with small exceptions.",
+   "Table 1"
+  ],
+  "r23": [
+   "Checks whether an intended difference reached the centroid. It does not check whether a surface conveys emotion.",
+   "Table 1"
+  ],
+  "r24": [
+   "The maker chooses ε, for example from the smallest feature that can be made.",
+   "Section 6"
+  ],
+  "r25": [
+   "Choosing the scale is choosing which differences in depth the series keeps.",
+   "Section 6"
+  ],
+  "r26": [
+   "The maker chooses up to which frequency counts as the frequency of the surface.",
+   "Section 6"
+  ]
+ }
+}

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>規則が決めないこと</title>
+<style>html,body{margin:0;height:100%;background:#d5dcdb;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}</style></head><body><canvas aria-label="起伏の切り口が鳴り、通った所に形が生まれる。触れると形と音が応える。" tabindex="0"></canvas>
+<script>
+"use strict";
+/* 計算の核。頁にそのまま埋め込まれ、tests/ と tools/ からも同じものを読む。
+   式は論文の生成器（affective-relief-audit の src/atact/mapping.py・transform.py・descriptors.py）と同じ。 */
+const BASE=44, SMAX=.30, RATE=48000, LN=12000, HMAX=512;
+function params(S){ if(S.mode==="free")return{f:S.f,s:S.s,g:S.g};
+  const p=(S.A+1)/2,q=(1-S.V)/2;return{f:3+4*p,s:.06+.24*q,g:.9+1.7*(.65*p+.35*q)} }
+function T(u,g,e){ return e>0? u*Math.pow(u*u+e*e,(1/g-1)/2)/Math.pow(1+e*e,(1/g-1)/2) : Math.sign(u)*Math.pow(Math.abs(u),1/g) }
+/* sin の丸め誤差で 0 が 1e-16 になると冪で膨らむので、0 に戻す */
+const sn=t=>{const v=Math.sin(2*Math.PI*t);return Math.abs(v)<1e-12?0:v};
+/* 4 オクターブの面（論文の面）。位相は論文の生成器が seed 42 で引く値（周期を 1 とする）。振幅の和 1.875 で割る。
+   論文は面の最大値で割るが、eps = 0 なら違いは全体の倍率だけ */
+const PX=[0.7739560485559633, 0.8585979199113825, 0.09417734788764952, 0.761139701990353], PY=[0.43887843975205226, 0.6973680290593639, 0.9756223516367558, 0.7860643052769538];
+/* o 重ねた面の、格子 j 行 i 列の F。o = 1 は sin × sin（位相 0） */
+const octs=(f,o,t,ph)=>Array.from({length:o},(_,k)=>o===1?sn(f*t):sn(f*2**k*t+ph[k])*.5**k/1.875);
+/* 切る位置（0 から 1）。1 オクターブでは、そこの sin がちょうど 1 になる */
+const cutY=f=>(Math.floor(.9*f-.25)+.25)/f;
+/* 面の F の最小と最大。4 オクターブは ±1 に届かないので、min-max の書き出しに要る。T は単調なので、高さの最小と最大は T を通せばよい */
+const SPAN={};
+function span(f,o){if(o===1)return[-1,1];if(SPAN[f])return SPAN[f];const n=512,X=[],Y=[];let lo=9,hi=-9;for(let i=0;i<n;i++){X.push(Array.from({length:o},(_,k)=>sn(f*2**k*i/n+PX[k])));Y.push(octs(f,o,i/n,PY))}
+  for(const a of X)for(const b of Y){let u=0;for(let k=0;k<o;k++)u+=a[k]*b[k];if(u<lo)lo=u;if(u>hi)hi=u}return SPAN[f]=[lo,hi]}
+/* min-max で書き出すときの倍率とずれ。最小が -1、最大が 1 になる */
+function fit(f,g,e,o){const[a,b]=span(f,o).map(u=>T(u,g,e));return{k:2/(b-a),c:-(a+b)/(b-a)}}
+function profile(f,g,e,N,o=1){const z=new Float64Array(N);if(o===1){for(let i=0;i<N;i++)z[i]=T(sn(f*i/N),g,e);return z}
+  const c=octs(f,o,cutY(f),PY);for(let i=0;i<N;i++){let u=0;for(let k=0;k<o;k++)u+=c[k]*sn(f*2**k*i/N+PX[k]);z[i]=T(u,g,e)}return z}
+function fft(z){const n=z.length,re=Float64Array.from(z),im=new Float64Array(n);
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){const t=re[i];re[i]=re[j];re[j]=t}}
+  for(let L=2;L<=n;L<<=1)for(let i=0;i<n;i+=L)for(let k=0;k<L/2;k++){const a=-2*Math.PI*k/L,c=Math.cos(a),s=Math.sin(a),p=i+k,q=p+L/2,
+    x=re[q]*c-im[q]*s,y=re[q]*s+im[q]*c;re[q]=re[p]-x;im[q]=im[p]-y;re[p]+=x;im[p]+=y}
+  return{re,im}}
+/* 振幅で重みを付けた重心（論文の式 A1。k と N−k の両方を数える） */
+function centroid(F){const n=F.re.length;let a=0,b=0;for(let k=1;k<n;k++){const m=Math.hypot(F.re[k],F.im[k]);a+=Math.min(k,n-k)*m;b+=m}return a/b}
+/* 重みだけをパワーにした重心（知覚の研究が使う形） */
+function centroidP(F){const n=F.re.length;let a=0,b=0;for(let k=1;k<=n/2;k++){const p=(F.re[k]**2+F.im[k]**2)*(k===n/2?.25:1);a+=k*p;b+=p}return a/b}
+/* 鳴らせる倍音の振幅。44 Hz の 512 倍（22.5 kHz）まで。それより上の倍音は、数には入るが音には入らない */
+function partials(F){const n=F.re.length,h=Math.min(n/2,HMAX),a=new Float64Array(HMAX+1),b=new Float64Array(HMAX+1);
+  for(let k=1;k<=h;k++){const w=(k===n/2?1:2)/n;a[k]=w*F.re[k];b[k]=-w*F.im[k]}return{a,b}}
+/* 音どうしの差の大きさ（dB。0 が元の音と同じ強さ） */
+function diffDb(p,q){let d=0,s=0;for(let k=1;k<=HMAX;k++){d+=(p.a[k]-q.a[k])**2+(p.b[k]-q.b[k])**2;s+=p.a[k]**2+p.b[k]**2}return 10*Math.log10(d/s+1e-15)}
+/* 48 kHz で 12000 標本 = 44 Hz のちょうど 11 周期。PeriodicWave は高い倍音を落とすので、自分で足し合わせる */
+const CS=new Float64Array(LN).map((_,i)=>Math.cos(2*Math.PI*i/LN));
+function synth({a,b}){const x=new Float64Array(LN);
+  for(let k=1;k<=HMAX;k++){if(Math.abs(a[k])+Math.abs(b[k])<1e-9)continue;const st=k*11%LN;
+    for(let i=0,c=0,s=LN*3/4;i<LN;i++){x[i]+=a[k]*CS[c]+b[k]*CS[s];c+=st;if(c>=LN)c-=LN;s+=st;if(s>=LN)s-=LN}}
+  return x}
+/* 切り替えの位相合わせ: 時刻 t（標本の番号）に、前の音と同じ位相から始める */
+const phaseAt=(t,t0)=>((t-t0)%LN+LN)%LN;
+/* 深淵の高さ。a = [削ぐ, 丸める, 押し込める]、どれも 0 から 1。押し込めるは、半分までで外側が、残りで裂け目ごと浅くなる。
+   深さや幅の配り方は絵のための作りもの。template.html の GLSL の H() と同じ式 */
+const TOP=.17,LOW=.15,sst=(a,b,x)=>{const v=Math.max(0,Math.min(1,(x-a)/(b-a)));return v*v*(3-2*v)};
+function rift(x,y,a){const g=params({mode:"rule",V:-1,A:0}).g,t=Math.abs(y-.02+.13*Math.sin(2.3*x+.6)+.05*Math.sin(5.1*x)),w=.25+.07*Math.sin(1.7*x+2.),d=t-w,kr=a[1]*sst(.10,.42,d),kp=Math.min(1,2*a[2])*sst(.02,.40,d);
+  let v=0;for(let k=0;k<4;k++)v+=.5**k*(k?1-.92*kr:1)*Math.sin(2*Math.PI*(2.2*2**k*x+PX[k]))*Math.sin(2*Math.PI*(2.2*2**k*y+PY[k]));v/=1.35;
+  const amp=(.13+.36*Math.exp(-(((d-.03)/.15)**2)))*(1-.55*kr)*(1-.72*kp),hole=t<w?-.86*Math.pow(1-(t/w)**2,1/g):0;
+  return{h:Math.max(-.88,Math.min(hole+amp*T(v,g,1.1*kr),1+(TOP-1)*a[0]))*(1+(LOW-1)*Math.max(0,2*a[2]-1)),k:kr}}
+/* 鳴らす線: 手前を横切るまっすぐな線。削ぐ・丸める・押し込めるの 3 つがどれも音に届く所を、records/abyss-line の計算で選んだ */
+const CUTY=.5,riftCut=(a,N)=>new Float64Array(N).map((_,i)=>rift(i/N*2-1,CUTY,a).h);
+
+/* 鳴らし方。音の元は起伏の切り口（core.js の partials）で、ここでは高さ・強弱・響き・左右だけを決める。
+   頁（AudioContext）と書き出し（OfflineAudioContext）の両方で同じものを使う。 */
+/* 決まった乱数。何度作っても同じ音になる */
+const dice=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+/* 風: 切り口の倍音を 1 本ずつ細い帯に広げ、雑音にする。形の倍音の並びは残り、弦や電子音のような線の音にはならない。
+   layers: 倍音 {H, ratio 高さの比, fc これより上を弱める, slope, width 帯の広さ（割合）, gain}。bands: 形によらない帯 {f 中心, w 広さ（オクターブ）, gain}。
+   左右は別の雑音なので、音が広がる。長さは CLOUD 標本（約 1.4 秒） */
+const CLOUD=65536,TW={};
+/* 長い並びの逆変換（割り算なし）。re と im を入れ替えて渡すと順変換になる */
+function turnBack(re,im){const n=re.length,[C,S]=TW[n]??=[Math.cos,Math.sin].map(f=>new Float64Array(n/2).map((_,i)=>f(2*Math.PI*i/n)));for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let L=2;L<=n;L<<=1){const h=L>>1,st=n/L;for(let o=0;o<n;o+=L)for(let k=0,w=0;k<h;k++,w+=st){const p=o+k,q=p+h,c=C[w],s=S[w],x=re[q]*c-im[q]*s,y=re[q]*s+im[q]*c;re[q]=re[p]-x;im[q]=im[p]-y;re[p]+=x;im[p]+=y}}}
+function cloud(ctx,{layers=[],bands=[]},seed){const df=RATE/CLOUD,half=CLOUD/2,pw=new Float64Array(half),r=dice(seed),put=(hz,sg,p)=>{const a=Math.max(1,Math.floor((hz-3.5*sg)/df)),b=Math.min(half-1,Math.ceil((hz+3.5*sg)/df)),q=p*df/(sg*2.5066);for(let i=a;i<=b;i++){const z=(i*df-hz)/sg;pw[i]+=q*Math.exp(-.5*z*z)}};
+  for(const l of layers){const A=[];let top=0;for(let k=1;k<=HMAX;k++){const hz=k*BASE*l.ratio;if(hz>9000)break;const v=(l.H.a[k]**2+l.H.b[k]**2)*Math.pow(1+(hz/l.fc)**2,-l.slope)/(1+((l.from??0)/hz)**6);A.push([hz,v]);if(v>top)top=v}for(const[hz,v]of A)if(v>top*1e-5)put(hz,Math.max(1.2,hz*l.width),v*l.gain**2)}
+  for(const b of bands)if(b.gain>0)put(b.f,b.f*b.w*.35,b.gain**2);
+  const re=new Float64Array(CLOUD),im=new Float64Array(CLOUD);for(let i=1;i<half;i++){if(pw[i]<1e-16)continue;const m=Math.sqrt(pw[i])/2,p=6.2832*r(),q=6.2832*r(),a=m*Math.cos(p),b=m*Math.sin(p),c=m*Math.cos(q),d=m*Math.sin(q);re[i]=a-d;im[i]=b+c;re[CLOUD-i]=a+d;im[CLOUD-i]=c-b}
+  turnBack(re,im);const B=ctx.createBuffer(2,CLOUD,RATE);B.getChannelData(0).set(re);B.getChannelData(1).set(im);return B}
+/* 強さ（実効値） */
+const power=H=>{let s=0;for(let k=1;k<=HMAX;k++)s+=H.a[k]**2+H.b[k]**2;return Math.sqrt(s/2)};
+/* 響き。高い音ほど早く消える残響を作る */
+const ROOM={sec:7,wet:.55};
+/* 低い音は響かせない。響かせると細かくふくらんで縮み、エンジンのように聞こえる */
+const LOWCUT=1-Math.exp(-2*Math.PI*260/48000);
+function tail(){const n=RATE*ROOM.sec|0,pre=RATE*.025|0;return[0,1].map(c=>{const r=dice(9+c),d=new Float32Array(n);let y=0,e=0,u=0,v=0;for(let i=pre;i<n;i++){const t=(i-pre)/RATE,q=.5*Math.exp(-t*1.4)+.025;y+=q*(r()*2-1-y);u+=LOWCUT*(y-u);v+=LOWCUT*(y-u-v);d[i]=(y-u-v)*Math.exp(-6.9*t/ROOM.sec)*Math.min(1,t/.04);e+=d[i]**2}
+    const g=1/Math.sqrt(e);return d.map(v=>v*g)})}
+/* 頁で鳴らすとき */
+function space(ctx,out){const I=ctx.createBuffer(2,RATE*ROOM.sec|0,RATE),w=ctx.createGain(),cv=ctx.createConvolver(),inp=ctx.createGain();tail().forEach((d,c)=>I.getChannelData(c).set(d));cv.normalize=false;cv.buffer=I;w.gain.value=ROOM.wet;inp.connect(out);inp.connect(cv).connect(w).connect(out);return inp}
+/* 書き出すとき。Chrome の残響の部品は、実時間より速く書き出すと間に合わずに途切れることがあり、結果も毎回変わる。だから自分で畳み込む。
+   残響は実数なので、2 つの区間を実部と虚部に入れて一度に計算する */
+function reverb(x,ir,M=1<<20){const hop=M-ir.length,out=Float32Array.from(x),hr=new Float64Array(M),hi=new Float64Array(M);hr.set(ir);turnBack(hi,hr);
+  for(let s=0;s<x.length;s+=2*hop){const re=new Float64Array(M),im=new Float64Array(M);re.set(x.subarray(s,s+hop));im.set(x.subarray(s+hop,s+2*hop));turnBack(im,re);
+    for(let i=0;i<M;i++){const a=re[i],b=im[i];re[i]=a*hr[i]-b*hi[i];im[i]=a*hi[i]+b*hr[i]}turnBack(re,im);
+    for(const[d,o]of[[re,s],[im,s+hop]])for(let i=0,n=Math.min(M,x.length-o);i<n;i++)out[o+i]+=ROOM.wet*d[i]/M}
+  return out}
+/* 雲を 1 つ流す。隣の雲と半分ずつ重ねる。別々の雑音なので、強さの 2 乗の和が一定になる窓を使う */
+const VEIL=Array.from({length:33},(_,i)=>Math.sin(Math.PI*i/32));
+function drift(ctx,out,B,t,dur,curve=VEIL){const o=ctx.createBufferSource(),g=ctx.createGain();o.buffer=B;g.gain.value=0;g.gain.setValueCurveAtTime(Float32Array.from(curve),t,dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.02)}
+/* うなり: 切り口の倍音を細めの風にして、高さを from から to へ滑らせる。ゆっくり寄せて、ゆっくり引く */
+function howl(ctx,out,B,{t,dur,from,to,gain,pan}){const o=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();o.buffer=B;o.loop=true;o.playbackRate.setValueAtTime(from,t);o.playbackRate.linearRampToValueAtTime(to,t+dur);p.pan.setValueAtTime(pan,t);p.pan.linearRampToValueAtTime(-pan,t+dur);
+  g.gain.value=0;g.gain.setValueCurveAtTime(Float32Array.from(VEIL,v=>gain*v*v),t,dur);o.connect(g).connect(p).connect(out);o.start(t);o.stop(t+dur+.02)}
+/* 水: 小さな泡の音（高さが少し上がりながら消える）をたくさん重ねた流れ。1 粒ずつは聞き分けられない密さにする */
+function stream(ctx,seed,sec,rate,low=320,high=1500){const n=RATE*sec|0,B=ctx.createBuffer(2,n,RATE),r=dice(seed),L=[B.getChannelData(0),B.getChannelData(1)];
+  for(let q=0;q<rate*sec;q++){const f=low*Math.pow(high/low,Math.pow(r(),1.4)),tau=.012+9/f*r(),m=Math.min(n,Math.ceil(tau*6*RATE)),o=r()*(n-m)|0,amp=(.4+.6*r())*Math.sqrt(low/f),pan=r(),up=.2+.6*r();let ph=0;
+    for(let i=0;i<m;i++){const s=i/RATE;ph+=2*Math.PI*f*(1+up*s)/RATE;const v=amp*Math.sin(ph)*Math.exp(-s/tau)*Math.min(1,s/.003);L[0][o+i]+=v*Math.sqrt(1-pan);L[1][o+i]+=v*Math.sqrt(pan)}}
+  return B}
+/* 地鳴り: 低い雑音は、そのままだと 1 秒に何度もふくらんで縮み、エンジンのように聞こえる。ふくらみをならし、長い 1 本をつなぎ目なく流す */
+const GROUND={rate:8000,n:1<<17};
+function ground(ctx,seed){const{rate,n}=GROUND,B=ctx.createBuffer(2,n,rate),r=dice(seed);
+  for(const c of[0,1]){const re=new Float64Array(n),im=new Float64Array(n);for(let i=1;i<n/2;i++){const hz=i*rate/n;if(hz>400)break;const m=Math.exp(-.5*(Math.log(hz/56)/.42)**2)/Math.sqrt(hz),p=6.2832*r();re[i]=m*Math.cos(p);im[i]=m*Math.sin(p)}
+    turnBack(re,im);let e=0;for(let i=0;i<n;i++)e+=re[i]**2+im[i]**2;e=Math.sqrt(e/n);const d=B.getChannelData(c);for(let i=0;i<n;i++)d[i]=1.414*re[i]/e/Math.pow((re[i]**2+im[i]**2)/e**2+.02,.43)}
+  return B}
+/* 地鳴りの i 番目の一切れ。隣と同じ音の続きなので、和が 1 になる窓で重ねる */
+function under(ctx,out,B,i,step,t,gain){const o=ctx.createBufferSource(),g=ctx.createGain();o.buffer=B;o.loop=true;g.gain.value=0;g.gain.setValueCurveAtTime(Float32Array.from(VEIL,v=>gain*v*v),t,2*step);o.connect(g).connect(out);o.start(t,(i*step)%B.duration);o.stop(t+2*step+.02)}
+/* 立ち上がって消える雑音（岩、砂、触れた音）。rise が短くても、弾いた弦のようには聞こえないよう、音程の線を持たせない */
+function gust(ctx,out,B,{t,gain=1,rise=.02,decay=1,pan=0}){const o=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();o.buffer=B;o.loop=true;p.pan.value=pan;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+rise);g.gain.setTargetAtTime(0,t+rise,decay/4);o.connect(g).connect(p).connect(out);o.start(t);o.stop(t+rise+decay*1.6)}
+
+/* 作品の流れと、鳴らす順。時刻 t（秒）だけで決まるので、頁でも書き出しでも同じになる。
+   版は 2 つ。flow = 細かくなる → 丸まる → 深淵、abyss = 深淵だけ */
+const ease=x=>x*x*(3-2*x),key=(t,...K)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const[a,p]=K[i-1],[b,q]=K[i];return p+(q-p)*ease((t-a)/(b-a))}return K.at(-1)[1]};
+const line=(t,...K)=>{if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<K[i][0]){const[a,p]=K[i-1],[b,q]=K[i];return p+(q-p)*(t-a)/(b-a)}return K.at(-1)[1]};
+const R0=params({mode:"rule",V:-1,A:0}),EPS=.353,LIFT=.24,BANDS=2*R0.f;
+/* zc: 形がどこまで現れたか（-1 奥 〜 1 手前）。y: 鳴っている線。m: 起伏から深淵へ。e: 丸め。a: 削ぐ・丸める・押し込める。cam: 向き・見下ろす角度・遠さ・上下のずれ */
+const SHOW={
+ flow:{end:150,at:t=>({zc:line(t,[3,-1],[49,1],[137,1],[146,-1]),y:line(t,[3,-1],[49,1],[62,0],[69,-.05],[78,-.05],[88,.5],[102,-.6],[118,.55],[130,-.05],[137,1],[146,-1]),
+   m:key(t,[60,0],[73,1]),e:EPS*key(t,[50,0],[61,1]),a:[key(t,[76,0],[86,1]),key(t,[88,0],[102,1]),key(t,[104,0],[116,.5],[122,.5],[134,1])],
+   cam:[key(t,[0,-.70],[49,-.36],[75,-.22],[104,-.42],[150,-.70]),key(t,[0,.42],[49,.66],[60,.70],[74,1.02],[80,1.02],[92,.76],[104,.80],[137,.80],[150,.42]),key(t,[0,3.1],[49,4.3],[60,4.3],[74,3.7],[80,3.7],[92,4.4],[104,4.6],[137,4.6],[150,3.1]),key(t,[0,.36],[60,.34],[74,.38],[80,.38],[104,.36],[150,.36])]})},
+ abyss:{end:120,at:t=>({zc:line(t,[3,-1],[33,1],[107,1],[116,-1]),y:line(t,[3,-1],[33,1],[42,-.05],[50,-.05],[60,.5],[74,-.6],[90,.55],[101,-.05],[107,1],[116,-1]),
+   m:1,e:EPS,a:[key(t,[46,0],[56,1]),key(t,[59,0],[73,1]),key(t,[75,0],[87,.5],[94,.5],[105,1])],
+   cam:[key(t,[0,-.70],[33,-.36],[46,-.22],[75,-.42],[120,-.70]),key(t,[0,.42],[33,.70],[44,1.02],[50,1.02],[62,.76],[75,.80],[107,.80],[120,.42]),key(t,[0,3.2],[33,4.4],[44,3.7],[50,3.7],[62,4.4],[75,4.6],[107,4.6],[120,3.2]),key(t,[0,.32],[33,.32],[44,.38],[50,.38],[75,.36],[120,.32])]})}};
+/* 面の高さ。画面の GLSL の H() と同じ式。起伏は奥から手前へ帯ごとに点が 2 倍になる。奥行きの点は帯の境に必ず乗せる（帯の数の倍数に切り上げる）。
+   境では sin が 0 で高さも 0 なので、継ぎ目がない。横の点の数、つまり鳴る切り口の点の数は 2 の冪のまま */
+const band=y=>Math.max(0,Math.min(BANDS-1,Math.floor((y+1)/2*BANDS)));
+function hill(x,y,e){const n=2**(5+band(y)),t=v=>sn(R0.f*v),X=(x+1)/2,Y=(y+1)/2,h=(p,q)=>LIFT*T(t(p)*t(q),R0.g,e);if(n>=512)return h(X,Y);
+  const N=Math.ceil(n/BANDS)*BANDS,i=Math.floor(X*n),j=Math.floor(Y*N),u=X*n-i,v=Y*N-j;return(h(i/n,j/N)*(1-u)+h((i+1)/n,j/N)*u)*(1-v)+(h(i/n,(j+1)/N)*(1-u)+h((i+1)/n,(j+1)/N)*u)*v}
+const form=(x,y,s)=>(s.m<1?(1-s.m)*hill(x,y,s.e):0)+(s.m>0?s.m*rift(x,y,s.a).h:0);
+/* 線の所の切り口の倍音 */
+const level0=z=>{let m=0;for(const v of z)m+=v;m/=z.length;return z.map(v=>v-m)};
+function hillCut(y,e){const N=2**(5+band(y)),Y=(y+1)/2,z=new Float64Array(N),row=(q,w)=>{const v=sn(R0.f*q);if(w)for(let i=0;i<N;i++)z[i]+=w*T(sn(R0.f*i/N)*v,R0.g,e)};
+  /* 粗い帯では、奥行きも画面の面と同じように点の間をつなぐ */
+  if(N>=512)row(Y,1);else{const M=Math.ceil(N/BANDS)*BANDS,j=Math.floor(Y*M),t=Y*M-j;row(j/M,1-t);row((j+1)/M,t)}return partials(fft(z))}
+const deepCut=(y,a)=>partials(fft(level0(new Float64Array(2048).map((_,i)=>rift(i/1024-1,y,a).h))));
+/* 息の高さの比。帯ごとに変える */
+const PITCH=[1,.75,9/8,.75,1.5,1,9/8,.75,1.5,1],STEP=.6;
+/* 下の持続に残る強さ。線の場所ごとの大きさの差をならすのに使う */
+const felt=H=>{let s=0;for(let k=1;k<=60;k++)s+=(H.a[k]**2+H.b[k]**2)/Math.pow(1+(k/3)**2,1.8);return Math.sqrt(s/2)};
+/* 水と地鳴りは作るのが重いので、数種類を 1 度だけ作って使い回す */
+const SHELF={},stock=(ctx,k,j)=>SHELF[k+j]??=k==="water"?stream(ctx,8100+j,2*STEP+.05,700,300,1100):ground(ctx,9200);
+/* i 番目の雲（STEP 秒ごと、2 つずつ重なる）を時刻 when から鳴らす */
+function grain(ctx,room,i,s,y,when){const r=dice(1000+i),show=Math.min(1,(s.zc+1)*6),L=[],B=[];if(show<=0)return;
+  if(s.m<1){const H=hillCut(y,s.e),p=PITCH[band(y)],g=(1-s.m)*show,w=power(H);
+    L.push({H,ratio:p,fc:900-400*s.e/EPS,slope:1.3,width:.022,gain:.085*g},{H,ratio:p/2,fc:260,slope:2,width:.03,gain:.05*g});B.push({f:620*p,w:1.1,gain:.016*g*w})}
+  if(s.m>0){const H=deepCut(y,s.a),deep=Math.exp(-(((y+.05)/.42)**2)),n=Math.pow(Math.max(felt(H),.004)/.06,-.9),press=1-.4*Math.max(0,2*s.a[2]-1),/* 満ち引き。約 9 秒で寄せて返す。平らに鳴り続けないようにする */
+    tide=.22+.78*Math.pow(.5-.5*Math.cos(2*Math.PI*(i+4)/15),1.3),g=s.m*show*press*tide*(.45+.85*deep),h=g*n;
+    /* 裂け目を吹き上げる風。裂け目に近いほど厚い */
+    L.push({H,ratio:2.5,fc:330,slope:1.7,width:.10,from:210,gain:.8*h});
+    /* 地鳴りと、深い所の風。ゆっくり揺れる。低い倍音を細く並べるとエンジンに聞こえるので並べない */
+    const sway=.75+.25*Math.sin(i*.37)*Math.sin(i*.153+1);
+    under(ctx,room,stock(ctx,"low",0),i,STEP,when,.2*g*(.4+.6*deep));
+    B.push({f:300+110*sway,w:.8,gain:.055*g*(.4+.6*deep)*sway},{f:520+260*sway,w:.7,gain:.024*g*sway},{f:1300+500*sway,w:.9,gain:.006*g*sway})}
+  drift(ctx,room,cloud(ctx,{layers:L,bands:B},7000+i),when,2*STEP);
+  const cut=s.m>.5?4*s.a[0]*(1-s.a[0]):0,near=Math.exp(-(((y+.05)/.3)**2)),pressed=Math.max(0,2*s.a[2]-1);
+  if(s.m>.5){
+    /* うなる風: 裂け目の縁を越えるとき、次の切り口へ向かって高さが滑る。押し込められると止む */
+    if(i%20===17&&pressed<.6){const H=deepCut(y,s.a),e=1/Math.max(.02,felt(H)),d=.02+.03*r();howl(ctx,room,cloud(ctx,{layers:[{H,ratio:5,fc:620,slope:2,width:.05,gain:.02*e}]},7700+i),{t:when,dur:10+3*r(),from:1-d*(r()<.5?1:-1)/2,to:1+d*(r()<.5?1:-1)/2,gain:s.m*show*(1-pressed)*(.6+.4*r()),pan:.7*(r()*2-1)})}
+    /* 底を流れる水: 線が裂け目の真上にいる間だけ聞こえる */
+    const wet=near*(1-.8*cut)*s.m*show;if(wet>.06)drift(ctx,room,stock(ctx,"water",i%6),when,2*STEP,VEIL.map(v=>v*.03*wet*(1-.6*pressed)));
+    /* 遠い崩れ: 削がれる間に 2 度ほど、長く低く */
+    if(cut>.35&&i%7===0){gust(ctx,room,cloud(ctx,{bands:[{f:260,w:.9,gain:.13},{f:480,w:1.2,gain:.08}]},8800+i),{t:when,gain:.8,rise:1.6,decay:6,pan:.6*(r()*2-1)})}}
+  /* 岩: 削がれていく間、低く重い割れ */
+  if(cut>.05&&r()<.55*cut+.1){const f=220+100*r();gust(ctx,room,cloud(ctx,{bands:[{f,w:.9,gain:.09},{f:f*3.5,w:1.3,gain:.035}]},9000+i),{t:when+.4*r(),gain:.6+.5*r(),rise:.22,decay:1.8+r(),pan:r()-.5});}
+  /* 砂: 丸まっていく間だけ流れる */
+  const dust=Math.max(s.m<1?key(s.e/EPS,[0,0],[.4,1],[1,0])*(1-s.m):0,s.m*key(s.a[1],[0,0],[.3,1],[1,0])*(1-s.a[2]))*show;
+  if(dust>.02)gust(ctx,room,cloud(ctx,{bands:[{f:2600+900*r(),w:.9,gain:.026},{f:5200,w:.8,gain:.013}]},9500+i),{t:when+.3*r(),gain:dust*(.5+r()),rise:.25,decay:.9,pan:1.4*r()-.7})}
+/* 出口: 響きは room の中。大きすぎる所だけを抑える */
+function guard(ctx,out){const v=ctx.createGain();v.gain.value=.45;const c=ctx.createDynamicsCompressor();c.threshold.value=-7;c.ratio.value=6;c.knee.value=6;c.attack.value=.004;c.release.value=.3;v.connect(c).connect(out);return v}
+/* 作品の音を通しで書き出す。15 秒ずつ同時に作って足し合わせ、響きを付けてから、出口を通す */
+async function whole(name,PART=15,TAIL=7){const S=SHOW[name],n=RATE*S.end,sum=[new Float32Array(n),new Float32Array(n)],jobs=[],IR=tail(),per=Math.round(PART/STEP);
+  for(let p=0;p*per*STEP<S.end;p++){const from=p*per*STEP,ctx=new OfflineAudioContext(2,RATE*(PART+TAIL),RATE),room=ctx.destination;
+    for(let i=p*per;i<(p+1)*per&&(i+2)*STEP<S.end;i++){const s=S.at((i+1)*STEP);grain(ctx,room,i,s,s.y,(i-p*per)*STEP)}
+    jobs.push(ctx.startRendering().then(b=>()=>{const o=Math.round(from*RATE);for(const c of[0,1]){const d=b.getChannelData(c),m=Math.min(d.length,n-o);for(let i=0;i<m;i++)sum[c][o+i]+=d[i]}}))}
+  /* 足す順をそろえると、何度作ってもほぼ同じになる */
+  for(const add of await Promise.all(jobs))add();const ctx=new OfflineAudioContext(2,n,RATE),B=ctx.createBuffer(2,n,RATE),o=ctx.createBufferSource(),g=ctx.createGain();sum.forEach((d,c)=>B.getChannelData(c).set(reverb(d,IR[c])));o.buffer=B;
+  g.gain.setValueAtTime(1,S.end-3);g.gain.linearRampToValueAtTime(0,S.end);o.connect(g).connect(guard(ctx,ctx.destination));o.start();return ctx.startRendering()}
+
+const NAME="flow",SH=SHOW[NAME];
+const cv=document.querySelector("canvas"),gl=cv.getContext("webgl2",{antialias:true,alpha:false,preserveDrawingBuffer:true}),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const FLOOR=-.92,P=42000,TOUCH=3;
+/* 触れた所: [x, y, 触れてからの秒数, 強さ] */
+const taps=Array.from({length:TOUCH},()=>[0,0,99,0]);
+const HEAD=`uniform float a[3],g,mo,ep,zc;uniform vec4 px,py,tp[${TOUCH}];const float PI2=6.283185307;
+float tw(float u,float e){return abs(u)<1e-5?0.:u*pow(u*u+e*e,(1./g-1.)/2.)/pow(1.+e*e,(1./g-1.)/2.);}
+float sq(){return mix(1.,${LOW},mo*max(0.,2.*a[2]-1.));}
+float hp(vec2 q){return ${LIFT}*tw(sin(PI2*fract(${R0.f.toFixed(1)}*q.x))*sin(PI2*fract(${R0.f.toFixed(1)}*q.y)),ep);}
+float hill(vec2 p){float n=exp2(5.+clamp(floor((p.y+1.)*.5*${BANDS.toFixed(1)}),0.,${(BANDS-1).toFixed(1)}));vec2 q=(p+1.)*.5;if(n>511.)return hp(q);vec2 c=vec2(n,ceil(n/${BANDS.toFixed(1)})*${BANDS.toFixed(1)}),i=floor(q*c),f=q*c-i;
+return mix(mix(hp(i/c),hp((i+vec2(1,0))/c),f.x),mix(hp((i+vec2(0,1))/c),hp((i+1.)/c),f.x),f.y);}
+float rift(vec2 p,out float k,out float raw){float x=p.x,t=abs(p.y-.02+.13*sin(2.3*x+.6)+.05*sin(5.1*x)),w=.25+.07*sin(1.7*x+2.),d=t-w,kp=min(1.,2.*a[2])*smoothstep(.02,.40,d);k=a[1]*smoothstep(.10,.42,d);
+float v=0.,m=1.,f=2.2;for(int i=0;i<4;i++){v+=m*(i>0?1.-.92*k:1.)*sin(PI2*(f*x+px[i]))*sin(PI2*(f*p.y+py[i]));m*=.5;f*=2.;}v/=1.35;
+float z=(d-.03)/.15,amp=(.13+.36*exp(-z*z))*(1.-.55*k)*(1.-.72*kp),hole=t<w?-.86*pow(1.-(t/w)*(t/w),1./g):0.;
+raw=hole+amp*tw(v,1.1*k);return max(-.88,min(raw,mix(1.,${TOP},a[0])))*sq();}
+/* 触れた所から広がる波 */
+float wave(vec2 p){float s=0.;for(int i=0;i<${TOUCH};i++){if(tp[i].w<=0.)continue;float r=distance(p,tp[i].xy),t=tp[i].z;s+=tp[i].w*exp(-1.3*t)*(-.16*exp(-r*r*90./(1.+3.*t))+.055*sin(26.*(r-.42*t))*exp(-pow((r-.42*t)/.16,2.)));}return s;}
+float H(vec2 p,out float k,out float raw){k=0.;raw=0.;float h=0.;if(mo<1.)h=(1.-mo)*hill(p);if(mo>0.)h+=mo*rift(p,k,raw);k*=mo;return max(${FLOOR+.03},h+wave(p));}
+`;
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,"#version 300 es\nprecision highp float;\n"+HEAD+s);gl.compileShader(h);
+  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);p.u={};return p}
+/* 高さを先に 1 枚の表（hm）に描いておき、網の頂点・傾き・影はそこから読む。画素ごとに何十回も計算しないため */
+gl.getExtension("EXT_color_buffer_float");const FINE=!!gl.getExtension("OES_texture_float_linear"),HM=location.hash==="#hold"?2048:1024,tex=gl.createTexture(),fbo=gl.createFramebuffer();
+gl.bindTexture(gl.TEXTURE_2D,tex);gl.texStorage2D(gl.TEXTURE_2D,1,FINE?gl.R32F:gl.R16F,HM,HM);for(const k of["MIN_FILTER","MAG_FILTER"])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+k],gl.LINEAR);for(const k of["WRAP_S","WRAP_T"])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+k],gl.CLAMP_TO_EDGE);
+gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+const map=prog(`out vec2 v;void main(){v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(v,0.,1.);}`,`in vec2 v;out vec4 o;void main(){float k,r;o=vec4(H(v*${(HM/(HM-1)).toFixed(8)},k,r));}`);
+const SEE=`uniform highp sampler2D hm;float L(vec2 p){return textureLod(hm,(p*${((HM-1)/HM).toFixed(8)}+1.)*.5,0.).r;}`;
+/* 面。線より手前はまだ無い */
+const face=prog(SEE+`in vec2 q;uniform mat4 M;uniform float n;out vec2 v;void main(){v=q/n*2.-1.;v.y=min(v.y,zc);gl_Position=M*vec4(v.x,L(v),v.y,1.);}`,
+SEE+`in vec2 v;out vec4 o;const vec3 LI=normalize(vec3(-.60,.62,-.34));
+void main(){float k,raw,s=.002,h=H(v,k,raw);vec3 m=normalize(vec3(L(v-vec2(s,0))-L(v+vec2(s,0)),2.*s,L(v-vec2(0,s))-L(v+vec2(0,s))));
+float sh=1.;for(int i=1;i<=34;i++){float t=.006+float(i)*.022;vec2 b=v+LI.xz*t;if(abs(b.x)>1.||abs(b.y)>1.||LI.y*t>1.1)break;sh=min(sh,1.-smoothstep(0.,.03,L(b)-h-LI.y*t));}
+float d=max(0.,dot(m,LI))*mix(.14,1.,sh),deep=mo*(1.-smoothstep(-.62,-.03,h/sq()))+(1.-mo)*.55*(1.-smoothstep(-.26,.05,h)),kk=max(k,(1.-mo)*.55*ep/${EPS});
+vec3 lit=mix(vec3(.93,.95,.94),vec3(.90,.75,.47),kk*.92),dark=mix(vec3(.13,.21,.29),vec3(.33,.21,.09),kk*.92),c=mix(dark,lit,clamp(.07+.95*d+.16*m.y,0.,1.));
+c=mix(c,mix(vec3(.075,.12,.165),vec3(.012,.022,.045),mo),deep);
+float over=raw-mix(1.,${TOP},a[0]),on=mo*min(1.,4.*a[0])*step(0.,over),ed=on*(1.-smoothstep(1.,2.2,over/max(fwidth(raw),1e-5)));c=mix(c,vec3(.975,.98,.97)*mix(.72,1.,sh),on);c=mix(c,vec3(.11,.17,.21),ed);
+o=vec4(c,1.);}`);
+/* 塊の側面と、その縁。手前の側面が切り口になる */
+const side=prog(`uniform mat4 M;uniform float ln;void main(){float t=floor(float(gl_VertexID)/2.)/800.,b=mod(float(gl_VertexID),2.),k,r;float s=floor(min(t,3.9999)),f=(t-s)*2.-1.,w=1.+.002*ln;
+vec2 p=s<1.?vec2(f,1.):s<2.?vec2(1.,-f):s<3.?vec2(-f,-1.):vec2(-1.,f);p.y=min(p.y,zc);float h=H(p*.9995,k,r);gl_Position=M*vec4(p.x*w,ln>.5?h+.006-b*.012:mix(h,${FLOOR.toFixed(2)},b),p.y+.002*ln*sign(p.y),1.);}`,
+`uniform float ln;out vec4 o;void main(){o=vec4(ln>.5?vec3(.93,.86,.72):vec3(.075,.12,.165),1.);}`);
+/* 鳴っている線。赤はこの線だけに使う */
+const red=prog(`uniform mat4 M;uniform float yl,th;void main(){float x=floor(float(gl_VertexID)/2.)/1000.-1.,b=mod(float(gl_VertexID),2.),k,r;vec2 p=vec2(x,min(yl,zc));float h=H(vec2(x,p.y*.9995),k,r);gl_Position=M*vec4(x,h+.007+(b-.5)*th,p.y+(b-.5)*th+.003,1.);}`,
+`uniform float al;out vec4 o;void main(){o=vec4(.86,.20,.13,al);}`);
+/* 粉。線の通る所で舞い上がり、丸まるほど残って漂う */
+const dust=prog(`in vec4 s;in float s4;uniform mat4 M;uniform float T,yl,z;out vec4 c;void main(){vec2 p=s.xy*2.-1.;float k,r,air=step(.8,s4),h;p+=.012*vec2(sin(T*.31+40.*s.z),cos(T*.27+31.*s.w))*(.3+air);p=clamp(p,-1.,1.);h=H(p,k,r);
+float n=exp(-pow((p.y-min(yl,zc))/.10,2.)),kk=max(k,(1.-mo)*.8*ep/${EPS}),up=mix(.004+.012*s.z,.03+.75*pow(s.z,1.5),air)*(1.+.25*sin(T*.22+50.*s.w)),on=smoothstep(0.,.02,zc-p.y);
+h+=mix(up*mix(1.,.5,1.-kk),up+.22*s.z*s.z,n);gl_Position=M*vec4(p.x,h,p.y,1.);gl_PointSize=z/gl_Position.w*mix(1.,.8,air);
+c=vec4(mix(mix(vec3(.11,.17,.21),vec3(.86,.45,.30),n*.7),air>.5?vec3(.72,.52,.22):vec3(.80,.62,.32),kk),.85*on*max(kk*(air>.5?1.:.8),n*.8));}`,
+`in vec4 c;out vec4 o;void main(){float r=length(gl_PointCoord-.5);if(r>.5||c.a<.01)discard;o=vec4(c.rgb,c.a*smoothstep(.5,.25,r));}`);
+const U=(p,n)=>p.u[n]??=gl.getUniformLocation(p,n),buf=(d,t=gl.ARRAY_BUFFER)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW);return b};
+const N=720,V=new Float32Array((N+1)**2*2),IX=new Uint32Array(N*N*6);{let k=0;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){V[k++]=i;V[k++]=j}k=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;IX[k++]=a;IX[k++]=b;IX[k++]=a+1;IX[k++]=a+1;IX[k++]=b;IX[k++]=b+1}}
+const bq=buf(V),bi=buf(IX,gl.ELEMENT_ARRAY_BUFFER),rnd=dice(20261223),bs=buf(new Float32Array(P*5).map(rnd));
+const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
+function matrix([a,b,d,sh]){const w=innerWidth/innerHeight,F=1/Math.tan(.36),z=1.12*Math.min(1,w/1.5),ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=-Math.sin(b);
+  return mul(new Float32Array([F*z/w,0,0,0,0,F*z,0,0,0,.03,-1.002,-1,0,0,-.2002,0]),new Float32Array([ca,sb*sa,cb*sa,0,0,cb,-sb,0,-sa,sb*ca,cb*ca,0,0,sh,-d,1]))}
+let M;
+function draw(t,s,y,turn,dpr){const W=innerWidth*dpr|0,Hh=innerHeight*dpr|0;if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh}
+  gl.viewport(0,0,W,Hh);gl.clearColor(.835,.863,.859,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);
+  const c=[...s.cam];c[0]+=turn[0];c[1]=Math.max(.1,Math.min(1.45,c[1]+turn[1]));M=mul(matrix(c),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,.42*(1-s.zc),1]));if(s.zc<=-.999)return;
+  const set=(p,o)=>{gl.useProgram(p);gl.uniformMatrix4fv(U(p,"M"),false,M);gl.uniform1fv(U(p,"a[0]"),s.a);for(const[k,v]of Object.entries({g:R0.g,mo:s.m,ep:Math.max(1e-6,s.e),zc:s.zc,...o}))gl.uniform1f(U(p,k),v);gl.uniform4f(U(p,"px"),...PX);gl.uniform4f(U(p,"py"),...PY);gl.uniform4fv(U(p,"tp[0]"),taps.flat())};
+  const at=(p,n,b,z,st,of)=>{const l=gl.getAttribLocation(p,n);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,z,gl.FLOAT,false,st,of)},off=()=>{for(let i=0;i<4;i++)gl.disableVertexAttribArray(i)};
+  off();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,HM,HM);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);set(map,{});gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,Hh);gl.enable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
+  off();for(const l of[0,1]){set(side,{ln:l});gl.drawArrays(gl.TRIANGLE_STRIP,0,6402)}
+  set(face,{n:N});at(face,"q",bq,2,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.drawElements(gl.TRIANGLES,IX.length,gl.UNSIGNED_INT,0);
+  off();const show=Math.min(1,(s.zc+1)*12);/* 山の陰に入った所は、うっすら透かす */
+  gl.disable(gl.DEPTH_TEST);set(red,{yl:y,th:.016,al:.22*show});gl.drawArrays(gl.TRIANGLE_STRIP,0,4002);gl.enable(gl.DEPTH_TEST);gl.uniform1f(U(red,"th"),.026);gl.uniform1f(U(red,"al"),show);gl.drawArrays(gl.TRIANGLE_STRIP,0,4002);
+  off();gl.depthMask(false);set(dust,{T:t,yl:y,z:13*dpr*innerHeight/900});at(dust,"s",bs,4,20,0);at(dust,"s4",bs,1,20,16);gl.drawArrays(gl.POINTS,0,P);gl.depthMask(true)}
+/* ---- 触れる ---- */
+let clock=0,held=0,hy=0,mix=0,drag=null,turn=[0,0],idle=0,last=null;
+/* 触れた所の波。GLSL の wave() と同じ式 */
+const wave=(x,y)=>taps.reduce((v,[a,b,t,w])=>{if(w<=0)return v;const r=Math.hypot(x-a,y-b);return v+w*Math.exp(-1.3*t)*(-.16*Math.exp(-r*r*90/(1+3*t))+.055*Math.sin(26*(r-.42*t))*Math.exp(-(((r-.42*t)/.16)**2)))},0);
+/* 画面の点から面の上の点を探す（手前から奥へ進む） */
+function pick(cx,cy,s){const X=cx/innerWidth*2-1,Y=1-cy/innerHeight*2,inv=(z=>{ /* M の逆を解く: 視線の 2 点 */
+    const A=[[M[0]-X*M[3],M[4]-X*M[7],M[8]-X*M[11],X*M[15]-M[12]],[M[1]-Y*M[3],M[5]-Y*M[7],M[9]-Y*M[11],Y*M[15]-M[13]]];/* 高さ z を決めて x, y を解く */
+    const[a,b]=A,p=a[3]-a[1]*z,q=b[3]-b[1]*z,D=a[0]*b[2]-a[2]*b[0];return[(p*b[2]-a[2]*q)/D,(a[0]*q-p*b[0])/D]});
+  for(let i=0;i<=240;i++){const z=1.05-i*(2/240),[x,y]=inv(z);if(Math.abs(x)<=1&&y>=-1&&y<=s.zc&&form(x,y,s)+wave(x,y)>=z)return[x,y,z]}return null}
+let tapN=0;
+function touch(x,y,z,s,f=1){const p=taps[tapN++%TOUCH];p[0]=x;p[1]=y;p[2]=0;p[3]=f;hy=y;held=6;if(!ac)return;const H=s.m<.5?hillCut(y,s.e):deepCut(y,s.a),e=1/Math.max(.02,felt(H)),low=Math.max(0,Math.min(1,(.3-z)/1.1)),up=s.m<.5?1:2.5;
+  /* 触れた音: 手の下から風が起こる。谷の底ほど低く長い */
+  gust(ac,room,cloud(ac,{layers:[{H,ratio:up,fc:700-450*low,slope:1.5,width:.05,gain:.055*e}],bands:[{f:150-90*low,w:.8,gain:.05+.10*low},{f:900-500*low,w:1,gain:.02}]},tapN*31+5),{t:ac.currentTime+.01,gain:f,rise:.07+.08*low,decay:2+3*low,pan:x*.7})}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);wake();const s=SH.at(clock),p=M&&pick(e.clientX,e.clientY,s);drag={x:e.clientX,y:e.clientY,on:!!p,p,at:performance.now()};if(p)touch(...p,s)};
+cv.onpointermove=e=>{if(!drag)return;idle=0;if(!drag.on){turn[0]+=(e.clientX-drag.x)*.005;turn[1]=Math.max(-.8,Math.min(.8,turn[1]+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY;return}
+  const s=SH.at(clock),p=pick(e.clientX,e.clientY,s);if(!p)return;hy=p[1];held=6;const n=performance.now();if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])>.14&&n-drag.at>140){drag.p=p;drag.at=n;touch(...p,s,.55)}};
+cv.onpointerup=()=>{drag=null;wake()};cv.onpointercancel=()=>drag=null; /* 触る画面では、指を離したときに初めて音を出してよいことになる */
+cv.addEventListener("webglcontextlost",e=>e.preventDefault());cv.addEventListener("webglcontextrestored",()=>location.reload());
+addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==="f")document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();wake()});
+/* ---- 音。ブラウザの決まりで、最初に触れるまで音は出ない ---- */
+/* zero: 作品の始まりにあたる、音の時計の時刻。音が鳴っている間は、画面の時計をこちらに合わせる */
+let ac,room,out,made=-1,zero=null;
+function wake(){if(!ac){ac=new AudioContext({sampleRate:RATE});out=ac.createGain();out.gain.value=0;out.gain.setTargetAtTime(.9,ac.currentTime,.6);out.connect(ac.destination);room=space(ac,guard(ac,out))}if(ac.state==="suspended")ac.resume()}
+document.addEventListener("visibilitychange",()=>{last=null;if(ac)document.hidden?ac.suspend():ac.resume()});
+/* いま鳴っている線の位置。触れるとそこへ寄り、しばらくして流れに戻る */
+const lineAt=s=>s.y+(Math.min(hy,s.zc)-s.y)*mix;
+function feed(){if(zero===null)return;const now=ac.currentTime;
+  /* 遅れて間に合わなかった雲は飛ばし、続きを決めた時刻に置く。1 秒先まで用意しておき、重いコマがあっても穴を空けない。1 コマに 1 つずつ作る */
+  while(zero+made*STEP<now+.005)made++;
+  if(zero+made*STEP<now+1){const i=made++;if((i+2)*STEP<SH.end){const s=SH.at((i+1)*STEP);grain(ac,room,i,s,lineAt(s),zero+i*STEP)}}}
+let quality=1,slow=0;
+function frame(now){const dt=last===null?0:Math.min(.1,(now-last)/1000);last=now;clock+=dt;
+  if(ac&&ac.state==="running"){if(zero===null){zero=ac.currentTime-clock;made=Math.ceil(clock/STEP)}const off=ac.currentTime-zero-clock;clock+=Math.abs(off)>.12?off:off*.1}
+  if(clock>=SH.end){clock-=SH.end;if(zero!==null)zero+=SH.end;made=0}
+  held=Math.max(0,held-dt);mix+=((held>0?1:0)-mix)*(1-Math.exp(-dt*(held>0?5:.9)));for(const p of taps)p[2]+=dt;for(const p of taps)if(p[2]>5)p[3]=0;
+  if(!drag){idle+=dt;if(idle>8)turn=turn.map(v=>v*Math.exp(-dt*.5))}
+  const s=SH.at(clock);if(reduce)s.cam=SH.at(SH.end*.7).cam;
+  /* 描くのが間に合わないときは、少し粗くする */
+  slow+=((dt>.04?1:0)-slow)*.05;if(slow>.6&&quality>.6){quality-=.1;slow=0}
+  draw(clock,s,lineAt(s),turn,Math.min(1.5,devicePixelRatio||1)*quality);feed();requestAnimationFrame(frame)}
+/* 作り置きは、始まりの静かな間に 1 つずつ */
+if(location.hash!=="#hold"){const L=[0,1,2,3,4,5].map(j=>["water",j]).concat([["low",0]]),x=new OfflineAudioContext(2,1,RATE),go=()=>{const q=L.shift();if(q){stock(x,...q);setTimeout(go,120)}};setTimeout(go,300)}
+/* 書き出しの道具は、時刻を決めて 1 コマずつ描かせる（#hold） */
+const shot=(t,dpr=1)=>{const s=SH.at(t);draw(t,s,s.y,[0,0],dpr)};
+if(location.hash!=="#hold")requestAnimationFrame(frame);
+</script></body></html>

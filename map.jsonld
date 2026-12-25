@@ -1,0 +1,430 @@
+{
+ "@context": {
+  "@vocab": "urn:affective-relief-map:",
+  "label": {
+   "@id": "http://www.w3.org/2000/01/rdf-schema#label",
+   "@language": "ja"
+  },
+  "note": {
+   "@id": "http://www.w3.org/2000/01/rdf-schema#comment",
+   "@language": "ja"
+  },
+  "subject": {
+   "@type": "@id"
+  },
+  "object": {
+   "@type": "@id"
+  },
+  "source": {
+   "@type": "@id"
+  }
+ },
+ "@id": "urn:affective-relief-map:sound-v0",
+ "source": "https://doi.org/10.5281/zenodo.23760676",
+ "@graph": [
+  {
+   "@id": "urn:affective-relief-map:maker",
+   "@type": "Agent",
+   "label": "作り手",
+   "note": "規則が決めないことを決める人。",
+   "x": -1.75,
+   "y": -0.92
+  },
+  {
+   "@id": "urn:affective-relief-map:V",
+   "@type": "Input",
+   "label": "感情価 V",
+   "note": "入力。-1 から 1。",
+   "x": -1.75,
+   "y": 0.62
+  },
+  {
+   "@id": "urn:affective-relief-map:A",
+   "@type": "Input",
+   "label": "覚醒度 A",
+   "note": "入力。-1 から 1。",
+   "x": -1.75,
+   "y": -0.02
+  },
+  {
+   "@id": "urn:affective-relief-map:s",
+   "@type": "Parameter",
+   "label": "振幅 s",
+   "note": "起伏の深さ。0.06 から 0.30。",
+   "x": -1.05,
+   "y": 0.92
+  },
+  {
+   "@id": "urn:affective-relief-map:gamma",
+   "@type": "Parameter",
+   "label": "冪 γ",
+   "note": "起伏を整形する符号つきの冪。0.9 から 2.6。",
+   "x": -1.05,
+   "y": 0.36
+  },
+  {
+   "@id": "urn:affective-relief-map:f",
+   "@type": "Parameter",
+   "label": "周波数 f",
+   "note": "領域 1 つあたりの波の数。3 から 7。",
+   "x": -1.05,
+   "y": -0.2
+  },
+  {
+   "@id": "urn:affective-relief-map:eps",
+   "@type": "Decision",
+   "label": "平滑化 ε",
+   "note": "ゼロの線の近くを丸める幅。",
+   "x": -1.05,
+   "y": -0.78
+  },
+  {
+   "@id": "urn:affective-relief-map:H",
+   "@type": "Surface",
+   "label": "起伏 H",
+   "note": "高さの地図。画面の面と、鳴っている音の元。",
+   "x": -0.3,
+   "y": 0.3
+  },
+  {
+   "@id": "urn:affective-relief-map:scale",
+   "@type": "Decision",
+   "label": "共通の尺度",
+   "note": "全作品で 1 つにそろえた高さの尺度。",
+   "x": -0.3,
+   "y": -0.92
+  },
+  {
+   "@id": "urn:affective-relief-map:minmax",
+   "@type": "Operation",
+   "label": "min-max の書き出し",
+   "note": "1 枚ごとに最小を 0、最大を 1 にそろえる。",
+   "x": -0.3,
+   "y": 0.95
+  },
+  {
+   "@id": "urn:affective-relief-map:grid",
+   "@type": "Measurement",
+   "label": "格子 N",
+   "note": "面を何点で計算するか。",
+   "x": 0.42,
+   "y": -0.3
+  },
+  {
+   "@id": "urn:affective-relief-map:edge",
+   "@type": "Measurement",
+   "label": "領域の端",
+   "note": "f が整数でも半整数でもないと、継ぎ目に段差ができる。",
+   "x": 0.42,
+   "y": -0.86
+  },
+  {
+   "@id": "urn:affective-relief-map:slope",
+   "@type": "Descriptor",
+   "label": "最も急な傾き",
+   "note": "面の傾きの最大値。",
+   "x": 1.05,
+   "y": 0.36
+  },
+  {
+   "@id": "urn:affective-relief-map:C",
+   "@type": "Descriptor",
+   "label": "周波数の重心",
+   "note": "振幅で重みを付けた周波数の平均。重みをパワーにすると、格子ではほとんど動かない。",
+   "x": 1.05,
+   "y": -0.2
+  },
+  {
+   "@id": "urn:affective-relief-map:Cb",
+   "@type": "Descriptor",
+   "label": "帯域を決めた重心",
+   "note": "重みを 2 乗にし、決めた周波数までで測る重心。",
+   "x": 1.05,
+   "y": -0.78
+  },
+  {
+   "@id": "urn:affective-relief-map:Sq",
+   "@type": "Descriptor",
+   "label": "粗さ Sq",
+   "note": "高さの標準偏差。",
+   "x": 1.05,
+   "y": 0.92
+  },
+  {
+   "@id": "urn:affective-relief-map:acc",
+   "@type": "Descriptor",
+   "label": "分類の精度",
+   "note": "2 つの群の面を分類器が見分ける割合。",
+   "x": 1.75,
+   "y": 0.5
+  },
+  {
+   "@id": "urn:affective-relief-map:feel",
+   "@type": "Outside",
+   "label": "人の感じ方",
+   "note": "どの線もつながっていない。論文は人での実験をしておらず、何も述べていない。",
+   "x": 1.75,
+   "y": -0.6
+  },
+  {
+   "@id": "urn:affective-relief-map:r1",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:V",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:s",
+   "basis": "定義",
+   "ref": "式 (1)",
+   "statement": "s = 0.06 + 0.24 q、q = (1 − V)/2。V だけが s を決める。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r2",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:V",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:gamma",
+   "basis": "定義",
+   "ref": "式 (1)",
+   "statement": "γ は V と A の両方で決まる。V の重みは 0.35。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r3",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:A",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:gamma",
+   "basis": "定義",
+   "ref": "式 (1)",
+   "statement": "γ は V と A の両方で決まる。A の重みは 0.65。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r4",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:A",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:f",
+   "basis": "定義",
+   "ref": "式 (1)",
+   "statement": "f = 3 + 4p、p = (A + 1)/2。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r5",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:f",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:gamma",
+   "basis": "定理",
+   "ref": "命題 1",
+   "statement": "f と s を選ぶと γ は決まる。母数は 3 つ、自由度は 2 つ。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r6",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:s",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:gamma",
+   "basis": "定理",
+   "ref": "命題 1",
+   "statement": "f と s を選ぶと γ は決まる。母数は 3 つ、自由度は 2 つ。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r7",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:s",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:H",
+   "basis": "定義",
+   "ref": "節 2",
+   "statement": "高さは s · sign(F)|F|^(1/γ)。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r8",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:gamma",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:H",
+   "basis": "定義",
+   "ref": "節 2",
+   "statement": "高さは s · sign(F)|F|^(1/γ)。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r9",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:f",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:H",
+   "basis": "定義",
+   "ref": "式 (3)",
+   "statement": "場 F は周波数 f の正弦の積からできる。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r10",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:minmax",
+   "relation": "消す",
+   "object": "urn:affective-relief-map:s",
+   "basis": "定理",
+   "ref": "命題 2",
+   "statement": "1 枚ごとにそろえると s はちょうど約分で消える。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r11",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:Sq",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:s",
+   "basis": "定理",
+   "ref": "命題 A.4",
+   "statement": "粗さは s に比例する。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r12",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:Sq",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:gamma",
+   "basis": "定理",
+   "ref": "命題 A.4",
+   "statement": "標本の値が 0 について対称なら、粗さは γ とともに減らない。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r13",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:slope",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:grid",
+   "basis": "定理",
+   "ref": "命題 A.2",
+   "statement": "γ > 1 では、最も急な傾きは N^(1−1/γ) の速さで増える。格子によらない値はない。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r14",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:eps",
+   "relation": "消す",
+   "object": "urn:affective-relief-map:grid",
+   "basis": "定理",
+   "ref": "命題 A.3",
+   "statement": "丸めると、傾きの上限が格子によらなくなる。代わりに形が最大 ε^(1/γ) 変わる。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r15",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:C",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:f",
+   "basis": "定理",
+   "ref": "定理 A.8 (iii)",
+   "statement": "1 次元で γ = 1、f が整数で N > 2f なら、重心はちょうど f。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r16",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:C",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:grid",
+   "basis": "定理",
+   "ref": "定理 A.8 (i)",
+   "statement": "1 次元で γ > 1、位相 0 なら、重心は N^(1−1/γ) の速さで増える。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r17",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:C",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:grid",
+   "basis": "予想",
+   "ref": "予想 1",
+   "statement": "4 オクターブを重ねた面では、γ < 1 でも重心は格子とともに増え続ける。証明はない。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r18",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:C",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:edge",
+   "basis": "定理",
+   "ref": "系 A.9",
+   "statement": "1 次元で γ = 1、継ぎ目に段差があると、重心は N / log N の速さで増える。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r19",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:C",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:edge",
+   "basis": "計算",
+   "ref": "表 2 の行 4",
+   "statement": "4 オクターブを重ねた面でも、f が整数でないと γ ≤ 1.25 で増え方が速くなる（N ≤ 4096）。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r20",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:Cb",
+   "relation": "消す",
+   "object": "urn:affective-relief-map:grid",
+   "basis": "定理",
+   "ref": "命題 4",
+   "statement": "周期的で帯域が限られた面なら、値は格子によらない。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r21",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:Cb",
+   "relation": "消す",
+   "object": "urn:affective-relief-map:edge",
+   "basis": "計算",
+   "ref": "表 2 の行 4",
+   "statement": "帯域を決めて 2 乗で重み付けすると、端による増え方は小さくなる。無くなるわけではない。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r22",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:acc",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:Sq",
+   "basis": "実験",
+   "ref": "表 1",
+   "statement": "意図した違いが粗さに届いたかを確かめる。向きと順序は小さな失敗を除いて予測どおり。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r23",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:acc",
+   "relation": "測る",
+   "object": "urn:affective-relief-map:C",
+   "basis": "実験",
+   "ref": "表 1",
+   "statement": "意図した違いが重心に届いたかを確かめる。面が感情を伝えるかは確かめない。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r24",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:maker",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:eps",
+   "basis": "作り手の決定",
+   "ref": "節 6",
+   "statement": "ε は、作れる最小の形の大きさなどから作り手が選ぶ。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r25",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:maker",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:scale",
+   "basis": "作り手の決定",
+   "ref": "節 6",
+   "statement": "尺度を選ぶことは、連作がどの深さの違いを残すかを選ぶこと。"
+  },
+  {
+   "@id": "urn:affective-relief-map:r26",
+   "@type": "Relation",
+   "subject": "urn:affective-relief-map:maker",
+   "relation": "決める",
+   "object": "urn:affective-relief-map:Cb",
+   "basis": "作り手の決定",
+   "ref": "節 6",
+   "statement": "どの周波数までを「面の周波数」と呼ぶかを選ぶ。"
+  }
+ ]
+}

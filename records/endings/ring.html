@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>規則が決めないこと</title>
+<style>
+:root{--plaster:#d5dcdb;--lit:#eef2f0;--ink:#1c2b36;--soft:#51626b;--valley:#2b4c86;--ridge:#a23a45;--ochre:#8a6100;--line:#a9b6b7}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--plaster);color:var(--ink);font:14px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden;font-feature-settings:"palt"}
+#gl{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#gl:active{cursor:grabbing}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--valley);outline-offset:2px}
+header{position:fixed;left:28px;top:22px;max-width:30em;pointer-events:none}
+h1{font:400 30px/1.35 "Toppan Bunkyu Mincho","Hiragino Mincho ProN",serif;margin:0 0 8px}
+#say{margin:0;font-size:15px;line-height:1.75;min-height:5.2em}
+#scenes{position:fixed;right:28px;top:24px;display:flex;gap:18px}
+#scenes button{background:none;border:0;border-bottom:2px solid transparent;padding:4px 0;cursor:pointer;color:var(--soft)}
+#scenes button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+#side{position:fixed;right:28px;top:74px;width:290px}
+#side figure{margin:0 0 12px}#side canvas{width:290px;height:92px;display:block}
+figcaption{font-size:12px;color:var(--soft);line-height:1.5}
+#panel{position:fixed;left:0;right:0;bottom:0;background:var(--lit);padding:14px 28px 16px;display:grid;grid-template-columns:auto auto 1fr auto;gap:30px;align-items:start}
+.g h2{font-size:12px;font-weight:600;margin:0 0 6px;color:var(--soft)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg button{border:0;background:none;padding:4px 11px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--lit)}
+label.r{display:grid;grid-template-columns:7.2em 128px 3.6em;gap:8px;align-items:center;height:26px}
+label.r output{font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{accent-color:var(--ink);width:100%;margin:0}
+#piece{overflow:auto;position:fixed;left:0;right:0;bottom:0;background:var(--lit);height:178px;padding:16px 28px;display:none;grid-template-columns:auto 1fr 430px;gap:36px;align-items:start}
+body.piece #piece{display:grid}body.piece #panel,body.piece #side,body.piece #scenes button[data-s]{display:none}
+#piece button{border:1px solid var(--ink);background:none;border-radius:4px;padding:7px 14px;cursor:pointer}
+#piece button[aria-pressed=true]{background:var(--ink);color:var(--lit)}#piece button.main{background:var(--valley);border-color:var(--valley);color:#fff}
+#piece button:disabled{opacity:.35;cursor:default}#nav,#acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#acts{row-gap:12px}#acts .pair{display:flex;gap:0;margin-right:14px}#acts .pair button+button{margin-left:-1px}
+#where{color:var(--soft);font-size:12px;margin:0 0 9px}#nav+label{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:12px;color:var(--soft)}#nav+label input{width:120px}#nav+label{white-space:nowrap}#nav+label .play{padding:3px 9px;font-size:12px}
+#legend{display:grid;grid-template-columns:repeat(3,max-content);gap:8px 30px;font-size:13px}#legend span{display:flex;gap:9px;align-items:center}#legend svg{width:40px;height:8px}
+#trace{width:430px;height:146px;display:none}#small{font-size:12px;color:var(--soft);margin:12px 0 0}
+body.piece #say{min-height:7.4em;font-size:17px;line-height:1.85;max-width:27em}
+#panel .play,#start{border:0;border-radius:4px;background:var(--valley);color:#fff;padding:9px 18px;cursor:pointer;min-width:8.5em}
+#labels{position:fixed;inset:0;pointer-events:none;display:none}
+#labels button{position:absolute;transform:translate(-50%,16px);background:none;border:0;padding:0 5px;white-space:nowrap;cursor:pointer;pointer-events:auto;font-size:14px;line-height:1.35;border-radius:3px;background:color-mix(in srgb,var(--plaster) 88%,transparent)}
+#labels button[aria-pressed=true]{background:var(--ink);color:var(--lit)}
+#labels .ax{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--soft)}
+#mapbar{position:fixed;left:0;right:0;bottom:0;background:var(--lit);padding:14px 28px 16px;display:none;grid-template-columns:auto 1fr;gap:36px;height:218px}
+#basis{display:grid;gap:3px;justify-items:start}#basis button{border:0;background:none;padding:0;cursor:pointer;display:flex;gap:9px;align-items:center;color:var(--soft)}
+#basis button[aria-pressed=true]{color:var(--ink);font-weight:600}#basis svg{width:40px;height:8px}
+#rel{overflow:auto;margin:0;padding:0;list-style:none;columns:2;column-gap:34px;font-size:13px;line-height:1.55}#rel li{break-inside:avoid;margin:0 0 9px;max-width:44em}
+#rel b{font-weight:600}#rel small{color:var(--soft);font-size:12px}
+.k決める{color:var(--ink)}.k消す{color:var(--ridge)}.k測る{color:var(--valley)}
+body.map #panel,body.map #side{display:none}body.map:not(.piece) #mapbar{display:grid}body.map #labels,body.space #labels,body.ring #labels{display:block}#labels .ring{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:16px;opacity:0;transition:opacity .8s}#labels .ring.on{opacity:1}
+body.space #side figure:first-child{display:none}
+@media(max-width:1080px){#panel{grid-template-columns:1fr 1fr;gap:14px;max-height:46vh;overflow:auto}#piece{grid-template-columns:auto 1fr;gap:12px 28px;height:262px;align-content:start}#piece>div:first-child{grid-row:1/3}#trace{grid-column:2;width:100%}#legend{grid-template-columns:repeat(2,max-content)}#side{width:200px}#side canvas{width:200px;height:64px}#side figure{background:color-mix(in srgb,var(--plaster) 82%,transparent);margin-bottom:6px}header{max-width:56vw}h1{font-size:23px}#rel{columns:1}}
+@media(max-width:640px){#panel{grid-template-columns:1fr}#side{display:none}header{top:58px;left:16px;max-width:none;right:16px}#scenes{left:16px;right:auto}#mapbar{grid-template-columns:1fr;overflow:auto}}
+</style></head><body>
+<canvas id="gl" aria-label="起伏と粒子の 3D 表示。ドラッグで回る。"></canvas>
+<div id="labels"></div>
+<header><h1></h1><p id="say" aria-live="polite"></p></header>
+<nav id="scenes"><button id="switch"></button><button data-s="relief">起伏</button><button data-s="space">母数の空間</button><button data-s="map">概念の地図</button></nav>
+<aside id="side"><figure><canvas id="wave"></canvas><figcaption>鳴っている 1 周期。起伏の切り口と同じ形</figcaption></figure>
+<figure><canvas id="spec"></canvas><figcaption id="speccap"></figcaption></figure></aside>
+<section id="panel">
+<div class="g"><h2>音</h2><button class="play">音を鳴らす</button><label class="r" style="grid-template-columns:3em 90px;margin-top:8px">音量<input id="vol" type="range" min="0" max="1" step=".01" value=".5"></label></div>
+<div class="g"><h2>規則の入力 <span class="seg" id="mode"><button data-m="rule">規則に従う</button><button data-m="free">規則を外す</button></span></h2><div id="inputs"></div><div style="margin-top:5px">波の重ね <span class="seg" id="oct"><button data-o="1">1 オクターブ</button><button data-o="4">4 オクターブ</button></span></div></div>
+<div class="g"><h2>規則が決めないこと</h2>
+<label class="r">格子 N<input id="n" type="range" min="5" max="10" step="1"><output id="on"></output></label>
+<label class="r">平滑化 ε<input id="eps" type="range" min="0" max="0.4" step=".001"><output id="oeps"></output></label>
+<div style="margin-top:5px">書き出し <span class="seg" id="exp"><button data-e="common">共通の尺度</button><button data-e="minmax">min-max</button></span></div></div>
+</section>
+<section id="piece"><div><p id="where"></p><div id="nav"><button id="prev"></button><button id="next" class="main"></button></div><label>音量<input id="pvol" type="range" min="0" max="1" step=".01" value=".5" aria-label="音量"><button class="play">音を鳴らす</button></label></div>
+<div><div id="acts"></div><p id="small"></p><div id="legend"></div></div><canvas id="trace" aria-label="点の数ごとの、周波数の重心と、前の音との差"></canvas></section>
+<section id="mapbar"><div id="basis" aria-label="根拠の種類"></div><ul id="rel"></ul></section>
+<script>
+"use strict";
+/* 計算の核。頁にそのまま埋め込まれ、tests/ と tools/ からも同じものを読む。
+   式は論文の生成器（affective-relief-audit の src/atact/mapping.py・transform.py・descriptors.py）と同じ。 */
+const BASE=44, SMAX=.30, RATE=48000, LN=12000, HMAX=512;
+function params(S){ if(S.mode==="free")return{f:S.f,s:S.s,g:S.g};
+  const p=(S.A+1)/2,q=(1-S.V)/2;return{f:3+4*p,s:.06+.24*q,g:.9+1.7*(.65*p+.35*q)} }
+function T(u,g,e){ return e>0? u*Math.pow(u*u+e*e,(1/g-1)/2)/Math.pow(1+e*e,(1/g-1)/2) : Math.sign(u)*Math.pow(Math.abs(u),1/g) }
+/* sin の丸め誤差で 0 が 1e-16 になると冪で膨らむので、0 に戻す */
+const sn=t=>{const v=Math.sin(2*Math.PI*t);return Math.abs(v)<1e-12?0:v};
+/* 4 オクターブの面（論文の面）。位相は論文の生成器が seed 42 で引く値（周期を 1 とする）。振幅の和 1.875 で割る。
+   論文は面の最大値で割るが、eps = 0 なら違いは全体の倍率だけ */
+const PX=[0.7739560485559633, 0.8585979199113825, 0.09417734788764952, 0.761139701990353], PY=[0.43887843975205226, 0.6973680290593639, 0.9756223516367558, 0.7860643052769538];
+/* o 重ねた面の、格子 j 行 i 列の F。o = 1 は sin × sin（位相 0） */
+const octs=(f,o,t,ph)=>Array.from({length:o},(_,k)=>o===1?sn(f*t):sn(f*2**k*t+ph[k])*.5**k/1.875);
+/* 切る位置（0 から 1）。1 オクターブでは、そこの sin がちょうど 1 になる */
+const cutY=f=>(Math.floor(.9*f-.25)+.25)/f;
+/* 面の F の最小と最大。4 オクターブは ±1 に届かないので、min-max の書き出しに要る。T は単調なので、高さの最小と最大は T を通せばよい */
+const SPAN={};
+function span(f,o){if(o===1)return[-1,1];if(SPAN[f])return SPAN[f];const n=512,X=[],Y=[];let lo=9,hi=-9;for(let i=0;i<n;i++){X.push(Array.from({length:o},(_,k)=>sn(f*2**k*i/n+PX[k])));Y.push(octs(f,o,i/n,PY))}
+  for(const a of X)for(const b of Y){let u=0;for(let k=0;k<o;k++)u+=a[k]*b[k];if(u<lo)lo=u;if(u>hi)hi=u}return SPAN[f]=[lo,hi]}
+/* min-max で書き出すときの倍率とずれ。最小が -1、最大が 1 になる */
+function fit(f,g,e,o){const[a,b]=span(f,o).map(u=>T(u,g,e));return{k:2/(b-a),c:-(a+b)/(b-a)}}
+function profile(f,g,e,N,o=1){const z=new Float64Array(N);if(o===1){for(let i=0;i<N;i++)z[i]=T(sn(f*i/N),g,e);return z}
+  const c=octs(f,o,cutY(f),PY);for(let i=0;i<N;i++){let u=0;for(let k=0;k<o;k++)u+=c[k]*sn(f*2**k*i/N+PX[k]);z[i]=T(u,g,e)}return z}
+function fft(z){const n=z.length,re=Float64Array.from(z),im=new Float64Array(n);
+  for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){const t=re[i];re[i]=re[j];re[j]=t}}
+  for(let L=2;L<=n;L<<=1)for(let i=0;i<n;i+=L)for(let k=0;k<L/2;k++){const a=-2*Math.PI*k/L,c=Math.cos(a),s=Math.sin(a),p=i+k,q=p+L/2,
+    x=re[q]*c-im[q]*s,y=re[q]*s+im[q]*c;re[q]=re[p]-x;im[q]=im[p]-y;re[p]+=x;im[p]+=y}
+  return{re,im}}
+/* 振幅で重みを付けた重心（論文の式 A1。k と N−k の両方を数える） */
+function centroid(F){const n=F.re.length;let a=0,b=0;for(let k=1;k<n;k++){const m=Math.hypot(F.re[k],F.im[k]);a+=Math.min(k,n-k)*m;b+=m}return a/b}
+/* 重みだけをパワーにした重心（知覚の研究が使う形） */
+function centroidP(F){const n=F.re.length;let a=0,b=0;for(let k=1;k<=n/2;k++){const p=(F.re[k]**2+F.im[k]**2)*(k===n/2?.25:1);a+=k*p;b+=p}return a/b}
+/* 鳴らせる倍音の振幅。44 Hz の 512 倍（22.5 kHz）まで。それより上の倍音は、数には入るが音には入らない */
+function partials(F){const n=F.re.length,h=Math.min(n/2,HMAX),a=new Float64Array(HMAX+1),b=new Float64Array(HMAX+1);
+  for(let k=1;k<=h;k++){const w=(k===n/2?1:2)/n;a[k]=w*F.re[k];b[k]=-w*F.im[k]}return{a,b}}
+/* 音どうしの差の大きさ（dB。0 が元の音と同じ強さ） */
+function diffDb(p,q){let d=0,s=0;for(let k=1;k<=HMAX;k++){d+=(p.a[k]-q.a[k])**2+(p.b[k]-q.b[k])**2;s+=p.a[k]**2+p.b[k]**2}return 10*Math.log10(d/s+1e-15)}
+/* 48 kHz で 12000 標本 = 44 Hz のちょうど 11 周期。PeriodicWave は高い倍音を落とすので、自分で足し合わせる */
+const CS=new Float64Array(LN).map((_,i)=>Math.cos(2*Math.PI*i/LN));
+function synth({a,b}){const x=new Float64Array(LN);
+  for(let k=1;k<=HMAX;k++){if(Math.abs(a[k])+Math.abs(b[k])<1e-9)continue;const st=k*11%LN;
+    for(let i=0,c=0,s=LN*3/4;i<LN;i++){x[i]+=a[k]*CS[c]+b[k]*CS[s];c+=st;if(c>=LN)c-=LN;s+=st;if(s>=LN)s-=LN}}
+  return x}
+/* 切り替えの位相合わせ: 時刻 t（標本の番号）に、前の音と同じ位相から始める */
+const phaseAt=(t,t0)=>((t-t0)%LN+LN)%LN;
+
+const MAP={"@context": {"@vocab": "urn:affective-relief-map:", "label": {"@id": "http://www.w3.org/2000/01/rdf-schema#label", "@language": "ja"}, "note": {"@id": "http://www.w3.org/2000/01/rdf-schema#comment", "@language": "ja"}, "subject": {"@type": "@id"}, "object": {"@type": "@id"}, "source": {"@type": "@id"}}, "@id": "urn:affective-relief-map:sound-v0", "source": "https://doi.org/10.5281/zenodo.23760676", "@graph": [{"@id": "urn:affective-relief-map:maker", "@type": "Agent", "label": "作り手", "note": "規則が決めないことを決める人。", "x": -1.75, "y": -0.92}, {"@id": "urn:affective-relief-map:V", "@type": "Input", "label": "感情価 V", "note": "入力。-1 から 1。", "x": -1.75, "y": 0.62}, {"@id": "urn:affective-relief-map:A", "@type": "Input", "label": "覚醒度 A", "note": "入力。-1 から 1。", "x": -1.75, "y": -0.02}, {"@id": "urn:affective-relief-map:s", "@type": "Parameter", "label": "振幅 s", "note": "起伏の深さ。0.06 から 0.30。", "x": -1.05, "y": 0.92}, {"@id": "urn:affective-relief-map:gamma", "@type": "Parameter", "label": "冪 γ", "note": "起伏を整形する符号つきの冪。0.9 から 2.6。", "x": -1.05, "y": 0.36}, {"@id": "urn:affective-relief-map:f", "@type": "Parameter", "label": "周波数 f", "note": "領域 1 つあたりの波の数。3 から 7。", "x": -1.05, "y": -0.2}, {"@id": "urn:affective-relief-map:eps", "@type": "Decision", "label": "平滑化 ε", "note": "ゼロの線の近くを丸める幅。", "x": -1.05, "y": -0.78}, {"@id": "urn:affective-relief-map:H", "@type": "Surface", "label": "起伏 H", "note": "高さの地図。画面の面と、鳴っている音の元。", "x": -0.3, "y": 0.3}, {"@id": "urn:affective-relief-map:scale", "@type": "Decision", "label": "共通の尺度", "note": "全作品で 1 つにそろえた高さの尺度。", "x": -0.3, "y": -0.92}, {"@id": "urn:affective-relief-map:minmax", "@type": "Operation", "label": "min-max の書き出し", "note": "1 枚ごとに最小を 0、最大を 1 にそろえる。", "x": -0.3, "y": 0.95}, {"@id": "urn:affective-relief-map:grid", "@type": "Measurement", "label": "格子 N", "note": "面を何点で計算するか。", "x": 0.42, "y": -0.3}, {"@id": "urn:affective-relief-map:edge", "@type": "Measurement", "label": "領域の端", "note": "f が整数でも半整数でもないと、継ぎ目に段差ができる。", "x": 0.42, "y": -0.86}, {"@id": "urn:affective-relief-map:slope", "@type": "Descriptor", "label": "最も急な傾き", "note": "面の傾きの最大値。", "x": 1.05, "y": 0.36}, {"@id": "urn:affective-relief-map:C", "@type": "Descriptor", "label": "周波数の重心", "note": "振幅で重みを付けた周波数の平均。重みをパワーにすると、格子ではほとんど動かない。", "x": 1.05, "y": -0.2}, {"@id": "urn:affective-relief-map:Cb", "@type": "Descriptor", "label": "帯域を決めた重心", "note": "重みを 2 乗にし、決めた周波数までで測る重心。", "x": 1.05, "y": -0.78}, {"@id": "urn:affective-relief-map:Sq", "@type": "Descriptor", "label": "粗さ Sq", "note": "高さの標準偏差。", "x": 1.05, "y": 0.92}, {"@id": "urn:affective-relief-map:acc", "@type": "Descriptor", "label": "分類の精度", "note": "2 つの群の面を分類器が見分ける割合。", "x": 1.75, "y": 0.5}, {"@id": "urn:affective-relief-map:feel", "@type": "Outside", "label": "人の感じ方", "note": "どの線もつながっていない。論文は人での実験をしておらず、何も述べていない。", "x": 1.75, "y": -0.6}, {"@id": "urn:affective-relief-map:r1", "@type": "Relation", "subject": "urn:affective-relief-map:V", "relation": "決める", "object": "urn:affective-relief-map:s", "basis": "定義", "ref": "式 (1)", "statement": "s = 0.06 + 0.24 q、q = (1 − V)/2。V だけが s を決める。"}, {"@id": "urn:affective-relief-map:r2", "@type": "Relation", "subject": "urn:affective-relief-map:V", "relation": "決める", "object": "urn:affective-relief-map:gamma", "basis": "定義", "ref": "式 (1)", "statement": "γ は V と A の両方で決まる。V の重みは 0.35。"}, {"@id": "urn:affective-relief-map:r3", "@type": "Relation", "subject": "urn:affective-relief-map:A", "relation": "決める", "object": "urn:affective-relief-map:gamma", "basis": "定義", "ref": "式 (1)", "statement": "γ は V と A の両方で決まる。A の重みは 0.65。"}, {"@id": "urn:affective-relief-map:r4", "@type": "Relation", "subject": "urn:affective-relief-map:A", "relation": "決める", "object": "urn:affective-relief-map:f", "basis": "定義", "ref": "式 (1)", "statement": "f = 3 + 4p、p = (A + 1)/2。"}, {"@id": "urn:affective-relief-map:r5", "@type": "Relation", "subject": "urn:affective-relief-map:f", "relation": "決める", "object": "urn:affective-relief-map:gamma", "basis": "定理", "ref": "命題 1", "statement": "f と s を選ぶと γ は決まる。母数は 3 つ、自由度は 2 つ。"}, {"@id": "urn:affective-relief-map:r6", "@type": "Relation", "subject": "urn:affective-relief-map:s", "relation": "決める", "object": "urn:affective-relief-map:gamma", "basis": "定理", "ref": "命題 1", "statement": "f と s を選ぶと γ は決まる。母数は 3 つ、自由度は 2 つ。"}, {"@id": "urn:affective-relief-map:r7", "@type": "Relation", "subject": "urn:affective-relief-map:s", "relation": "決める", "object": "urn:affective-relief-map:H", "basis": "定義", "ref": "節 2", "statement": "高さは s · sign(F)|F|^(1/γ)。"}, {"@id": "urn:affective-relief-map:r8", "@type": "Relation", "subject": "urn:affective-relief-map:gamma", "relation": "決める", "object": "urn:affective-relief-map:H", "basis": "定義", "ref": "節 2", "statement": "高さは s · sign(F)|F|^(1/γ)。"}, {"@id": "urn:affective-relief-map:r9", "@type": "Relation", "subject": "urn:affective-relief-map:f", "relation": "決める", "object": "urn:affective-relief-map:H", "basis": "定義", "ref": "式 (3)", "statement": "場 F は周波数 f の正弦の積からできる。"}, {"@id": "urn:affective-relief-map:r10", "@type": "Relation", "subject": "urn:affective-relief-map:minmax", "relation": "消す", "object": "urn:affective-relief-map:s", "basis": "定理", "ref": "命題 2", "statement": "1 枚ごとにそろえると s はちょうど約分で消える。"}, {"@id": "urn:affective-relief-map:r11", "@type": "Relation", "subject": "urn:affective-relief-map:Sq", "relation": "測る", "object": "urn:affective-relief-map:s", "basis": "定理", "ref": "命題 A.4", "statement": "粗さは s に比例する。"}, {"@id": "urn:affective-relief-map:r12", "@type": "Relation", "subject": "urn:affective-relief-map:Sq", "relation": "測る", "object": "urn:affective-relief-map:gamma", "basis": "定理", "ref": "命題 A.4", "statement": "標本の値が 0 について対称なら、粗さは γ とともに減らない。"}, {"@id": "urn:affective-relief-map:r13", "@type": "Relation", "subject": "urn:affective-relief-map:slope", "relation": "測る", "object": "urn:affective-relief-map:grid", "basis": "定理", "ref": "命題 A.2", "statement": "γ > 1 では、最も急な傾きは N^(1−1/γ) の速さで増える。格子によらない値はない。"}, {"@id": "urn:affective-relief-map:r14", "@type": "Relation", "subject": "urn:affective-relief-map:eps", "relation": "消す", "object": "urn:affective-relief-map:grid", "basis": "定理", "ref": "命題 A.3", "statement": "丸めると、傾きの上限が格子によらなくなる。代わりに形が最大 ε^(1/γ) 変わる。"}, {"@id": "urn:affective-relief-map:r15", "@type": "Relation", "subject": "urn:affective-relief-map:C", "relation": "測る", "object": "urn:affective-relief-map:f", "basis": "定理", "ref": "定理 A.8 (iii)", "statement": "1 次元で γ = 1、f が整数で N > 2f なら、重心はちょうど f。"}, {"@id": "urn:affective-relief-map:r16", "@type": "Relation", "subject": "urn:affective-relief-map:C", "relation": "測る", "object": "urn:affective-relief-map:grid", "basis": "定理", "ref": "定理 A.8 (i)", "statement": "1 次元で γ > 1、位相 0 なら、重心は N^(1−1/γ) の速さで増える。"}, {"@id": "urn:affective-relief-map:r17", "@type": "Relation", "subject": "urn:affective-relief-map:C", "relation": "測る", "object": "urn:affective-relief-map:grid", "basis": "予想", "ref": "予想 1", "statement": "4 オクターブを重ねた面では、γ < 1 でも重心は格子とともに増え続ける。証明はない。"}, {"@id": "urn:affective-relief-map:r18", "@type": "Relation", "subject": "urn:affective-relief-map:C", "relation": "測る", "object": "urn:affective-relief-map:edge", "basis": "定理", "ref": "系 A.9", "statement": "1 次元で γ = 1、継ぎ目に段差があると、重心は N / log N の速さで増える。"}, {"@id": "urn:affective-relief-map:r19", "@type": "Relation", "subject": "urn:affective-relief-map:C", "relation": "測る", "object": "urn:affective-relief-map:edge", "basis": "計算", "ref": "表 2 の行 4", "statement": "4 オクターブを重ねた面でも、f が整数でないと γ ≤ 1.25 で増え方が速くなる（N ≤ 4096）。"}, {"@id": "urn:affective-relief-map:r20", "@type": "Relation", "subject": "urn:affective-relief-map:Cb", "relation": "消す", "object": "urn:affective-relief-map:grid", "basis": "定理", "ref": "命題 4", "statement": "周期的で帯域が限られた面なら、値は格子によらない。"}, {"@id": "urn:affective-relief-map:r21", "@type": "Relation", "subject": "urn:affective-relief-map:Cb", "relation": "消す", "object": "urn:affective-relief-map:edge", "basis": "計算", "ref": "表 2 の行 4", "statement": "帯域を決めて 2 乗で重み付けすると、端による増え方は小さくなる。無くなるわけではない。"}, {"@id": "urn:affective-relief-map:r22", "@type": "Relation", "subject": "urn:affective-relief-map:acc", "relation": "測る", "object": "urn:affective-relief-map:Sq", "basis": "実験", "ref": "表 1", "statement": "意図した違いが粗さに届いたかを確かめる。向きと順序は小さな失敗を除いて予測どおり。"}, {"@id": "urn:affective-relief-map:r23", "@type": "Relation", "subject": "urn:affective-relief-map:acc", "relation": "測る", "object": "urn:affective-relief-map:C", "basis": "実験", "ref": "表 1", "statement": "意図した違いが重心に届いたかを確かめる。面が感情を伝えるかは確かめない。"}, {"@id": "urn:affective-relief-map:r24", "@type": "Relation", "subject": "urn:affective-relief-map:maker", "relation": "決める", "object": "urn:affective-relief-map:eps", "basis": "作り手の決定", "ref": "節 6", "statement": "ε は、作れる最小の形の大きさなどから作り手が選ぶ。"}, {"@id": "urn:affective-relief-map:r25", "@type": "Relation", "subject": "urn:affective-relief-map:maker", "relation": "決める", "object": "urn:affective-relief-map:scale", "basis": "作り手の決定", "ref": "節 6", "statement": "尺度を選ぶことは、連作がどの深さの違いを残すかを選ぶこと。"}, {"@id": "urn:affective-relief-map:r26", "@type": "Relation", "subject": "urn:affective-relief-map:maker", "relation": "決める", "object": "urn:affective-relief-map:Cb", "basis": "作り手の決定", "ref": "節 6", "statement": "どの周波数までを「面の周波数」と呼ぶかを選ぶ。"}]},WORDS={"title": "規則が決めないこと", "start": "始める", "steps": [{"name": "入口", "say": "感情の座標から起伏を作る、ひとつの規則がある。その規則が決めていないことを、音で聞く。これから音が出る。イヤホンかスピーカーを用意してほしい。"}, {"name": "断面", "say": "起伏を手前でまっすぐ切った。いま鳴っているのは、その切り口の形をそのまま波にした音。谷と山が、1 秒に 220 回くり返している。"}, {"name": "格子", "say": "規則は、面を何点で計算するかを決めていない。いまは {N} 点。点を 2 倍にしていき、音が変わらなくなったと思ったところで「もう変わらない」を押す。", "after": "いまは {N} 点。周波数の重心は {hz} Hz、前の音との差は {diff} dB。点を 2 倍にするたびに、数は約 1.4 倍になり、音の変化は小さくなっていく。", "markedNow": "あなたの耳は {mark} 点で止まった。いまの重心は {markHz} Hz。ここから先も、点を 2 倍にしてみてほしい。", "markedEnd": "あなたの耳は {mark} 点で止まった。重心は {markHz} Hz。ここで用意した点の数はここまで。数のほうは、点を増やすかぎり止まらない。", "marked": "あなたの耳は {mark} 点で止まった。そのときの重心は {markHz} Hz。いまは {N} 点で {hz} Hz。数のほうは、点を増やすかぎり止まらない。", "double": "点を 2 倍にする", "again": "32 点に戻す", "same": "もう変わらない"}, {"name": "丸め", "say": "ゼロの線の近くは、いちばん急な場所。そこを丸める幅も、規則は決めていない。いまは丸めていない。", "on": "丸めた。今度は、点を増やしても数が止まる。代わりに、ゼロの線の近くで起伏の形が変わり、高い音が減る。", "a": "丸めない", "b": "丸める"}, {"name": "端", "say": "ここだけ規則を外して、いちばん単純な波で聞く。領域に波がちょうど 5 つ入っている。右の端は左の端になめらかにつながり、音は純音になる。", "on": "波を 5.25 にした。右の端と左の端がつながらず、段差ができた。くり返すたびに、その段差が鳴る。重心は {hz} Hz。", "a": "波を 5 つ", "b": "波を 5.25"}, {"name": "書き出し", "say": "左は深い面、右は浅い面。同じ尺度で書き出すと、深さの差は音の大きさの差になる。", "on": "1 枚ごとに最小を 0、最大を 1 にそろえて書き出した。深さの差が消えて、どちらも同じ高さで鳴る。残るのは音色の差だけ。", "a": "同じ尺度で", "b": "1 枚ごとに", "deep": "深い面", "shallow": "浅い面"}, {"name": "輪", "names": ["点の数", "丸め", "端", "書き出し", "人の感じ方"], "says": ["音を止めた。聞いてきた波を、輪に巻いた。この線が、規則の決めること。", "点の数。規則は決めていない。", "丸め。規則は決めていない。", "端。規則は決めていない。", "書き出し。規則は決めていない。", "切れ目を埋めるのは、作り手。「人の感じ方」は、輪の外にある。どこにもつながっていない。"], "basis": ["", "点を増やすと重心が増え続けることは、1 本の波について証明してある（定理 A.8）。", "丸めると、傾きの上限が点の数によらなくなる。証明してある（命題 A.3）。", "つなぎ目に段差があると重心が増え続けることは、いちばん単純な波について証明してある（系 A.9）。", "1 枚ごとにそろえると、深さがちょうど消える。証明してある（命題 2）。", ""], "legend": ["規則が決めること", "作り手が決めること", "この作品が何も言わないこと"]}], "trace": {"number": "周波数の重心（Hz）", "change": "前の音との差（dB）", "ear": "耳が止まった所"}, "silent": "音は止めてある。", "note1024": "画面の面は 512 点まで、粒子は 1024 点までで描いている。", "prev": "戻る", "next": "次へ", "free": "自由に触る", "piece": "通して聞く"};
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)];
+const P=42000, GMAX=1024, reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const S={scene:"relief",mode:"rule",V:-1,A:0,f:5,s:.30,g:2.6,k:5,eps:0,exp:"common",oct:"1"};
+const fitNow=()=>{const p=params(S);return S.exp==="minmax"?fit(p.f,p.g,S.eps,+S.oct):{k:1,c:0}};
+function level(){return S.exp==="minmax"?fitNow().k:params(S).s/SMAX}
+let cur={};
+function analyse(){const{f,s,g}=params(S),N=2**S.k,z=profile(f,g,S.eps,N,+S.oct),F=fft(z);cur={f,s,g,N,z,F,C:centroid(F),Cp:centroidP(F),H:partials(F)}}
+/* ---- 音 ----
+   音の切り替えは、前の音と同じ位相から始めて重ねる。位相がずれると、同じ音どうしでも変わったように聞こえる */
+let ac,master,voice,voiceOn=false,vol=.5;
+const FADE=.05;
+function crossfade(ctx,out,old,H,lv,at){const B=ctx.createBuffer(1,LN,RATE),o=ctx.createBufferSource(),v=ctx.createGain();
+  B.getChannelData(0).set(synth(H)); /* 合成に時間がかかるので、開始の時刻はこの後で決める */
+  const n=Math.ceil(at()*RATE),t=n/RATE;o.buffer=B;o.loop=true;o.connect(v).connect(out);const t0=old?old.t0:n;
+  v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(lv,t+FADE);o.start(t,phaseAt(n,t0)/RATE);
+  if(old){old.v.gain.cancelScheduledValues(t);old.v.gain.setValueAtTime(old.l,t);old.v.gain.linearRampToValueAtTime(0,t+FADE);old.o.stop(t+FADE+.03)}
+  return{o,v,l:lv,t0,end:t+FADE,key:""}}
+let waiting=0;
+function sound(){if(!ac||!voiceOn)return;const key=soundKey();if(voice&&voice.key===key)return;
+  /* 前の切り替えが終わる前に次が来たら、終わるのを待ってから最後の状態だけを鳴らす */
+  const left=voice?voice.end-ac.currentTime:0;if(left>0){clearTimeout(waiting);waiting=setTimeout(sound,left*1000+5);return}
+  voice=crossfade(ac,master,voice,cur.H,level(),()=>ac.currentTime+.02);voice.key=key}
+const soundKey=()=>[cur.f,cur.g,S.eps,cur.N,S.oct,level()].join();
+/* いまの状態の音が、切り替えを終えて鳴っているか */
+const heard=()=>!!(ac&&voiceOn&&voice&&voice.key===soundKey()&&ac.currentTime>=voice.end);
+/* 無音の場面と、地図では鳴らさない */
+const quiet=()=>S.scene==="map"||S.scene==="ring"||piece>=0&&!!PIECE[piece].quiet;
+function setVol(){if(master)master.gain.setTargetAtTime(voiceOn&&!quiet()?.32*vol**2:0,ac.currentTime,.03)}
+async function toggle(on){voiceOn=on;if(on&&!ac){ac=new AudioContext({sampleRate:RATE});master=ac.createGain();master.gain.value=0;master.connect(ac.destination)}
+  playText();if(ac&&on)await ac.resume();if(voiceOn)sound();setVol();playText();if(piece>=0)$("#small").textContent=smallText()}
+function playText(){$$(".play").forEach(b=>{b.textContent=voiceOn?"音を止める":"音を鳴らす";b.style.visibility=quiet()?"hidden":"visible"})}
+/* ---- 粒子: 1 粒ごとに固定した乱数を持ち、行き先だけが変わる ---- */
+let seed=20261222;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const U=new Float32Array(P*5).map(rnd),pos=new Float32Array(P*3),tgt=new Float32Array(P*3),col=new Float32Array(P*4),tcol=new Float32Array(P*4);
+const HS=.8, INK=[.11,.17,.21],VAL=[.17,.30,.53],RID=[.64,.23,.27],OCH=[.54,.38,0];
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+function put(i,x,y,z,c,a){tgt[3*i]=x;tgt[3*i+1]=y;tgt[3*i+2]=z;tcol[4*i]=c[0];tcol[4*i+1]=c[1];tcol[4*i+2]=c[2];tcol[4*i+3]=a}
+const cutZ=()=>2*cutY(cur.f)-1;
+const hScale=()=>level()*SMAX*HS,hOff=()=>fitNow().c*SMAX*HS;
+function toRelief(){const{f,g}=cur,N=Math.min(cur.N,GMAX),H=new Float32Array(N*N),o=+S.oct,rx=[],ry=[];
+  for(let k=0;k<o;k++){rx.push(new Float64Array(N));ry.push(new Float64Array(N));for(let i=0;i<N;i++){const t=f*2**k*i/N;rx[k][i]=sn(o===1?t:t+PX[k]);ry[k][i]=o===1?sn(t):sn(t+PY[k])*.5**k/1.875}}
+  for(let j=0,m=0;j<N;j++)for(let i=0;i<N;i++,m++){let q=0;for(let k=0;k<o;k++)q+=rx[k][i]*ry[k][j];H[m]=T(q,g,S.eps)}
+  const cdf=new Float64Array(N*N),row=new Float64Array(N);let tot=0;
+  for(let j=0,m=0;j<N;j++){const jn=((j+1)%N)*N;let a=0;for(let i=0;i<N;i++,m++){const dx=H[j*N+(i+1)%N]-H[m],dy=H[jn+i]-H[m];a+=dx*dx+dy*dy;cdf[m]=a}tot+=a;row[j]=tot}
+  const zc=cutZ(),find=(A,o,n,v)=>{let lo=0,hi=n-1;while(lo<hi){const c=lo+hi>>1;if(A[o+c]<v)lo=c+1;else hi=c}return lo},hs=hScale(),off=hOff();
+  for(let i=0;i<P;i++){const j=find(row,0,N,U[5*i]*tot),c=find(cdf,j*N,N,U[5*i+1]*cdf[j*N+N-1]),t=U[5*i+2],u=U[5*i+3],c1=(c+1)%N,j1=(j+1)%N;
+    const h=(H[j*N+c]*(1-t)+H[j*N+c1]*t)*(1-u)+(H[j1*N+c]*(1-t)+H[j1*N+c1]*t)*u,k=Math.min(1,Math.abs(h));
+    put(i,(c+t)/N*2-1,h*hs+off+.006,(j+u)/N*2-1,mix(INK,h<0?VAL:RID,k),(j+u)/N*2-1>zc?0:.72)}}
+const fx=f=>(f-3)/4*2-1,gy=g=>(g-.9)/1.7*1.5-.75,sz=s=>S.exp==="minmax"?.95:.95-(s-.06)/.24*1.9;
+function toSpace(){for(let i=0;i<P;i++){let f,s,g;if(S.mode==="free"){f=3+4*U[5*i];s=.06+.24*U[5*i+1];g=.9+1.7*U[5*i+2]}
+    else{const p=U[5*i],q=U[5*i+1];f=3+4*p;s=.06+.24*q;g=.9+1.7*(.65*p+.35*q)}
+    put(i,fx(f),gy(g),sz(s),mix(VAL,RID,(s-.06)/.24),.42)}}
+const nodes=MAP["@graph"].filter(x=>x["@type"]!=="Relation"),rels=MAP["@graph"].filter(x=>x["@type"]==="Relation"),byId=Object.fromEntries(nodes.map(n=>[n["@id"],n]));
+const pair={};rels.forEach(r=>{const k=[r.subject,r.object].join();r.i=pair[k]=(pair[k]??-1)+1});
+const RC={"決める":INK,"消す":RID,"測る":VAL};let pickN=null,pickB=null;
+const MX=.86,MY=.72,OFF=.06;
+function bend(r,t){const a=byId[r.subject],b=byId[r.object],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy),w=(.09+.13*r.i)*Math.sin(Math.PI*t)*(r.i%2?-1:1);
+  return[(a.x+dx*t-dy/L*w)*MX,(a.y+dy*t+dx/L*w)*MY+OFF,.10*Math.sin(Math.PI*t)]}
+const shown=r=>(!pickN||r.subject===pickN||r.object===pickN)&&(!pickB||r.basis===pickB);
+/* 線の質が根拠を表す: 定義・定理＝切れ目なし、計算・実験＝破線、予想＝点、作り手の決定＝太い帯 */
+const GAP={"定義":t=>1,"定理":t=>1,"計算":t=>(t*14%1)<.55,"実験":t=>(t*9%1)<.6,"予想":t=>(t*17%1)<.22,"作り手の決定":t=>1};
+const WID={"定義":.002,"定理":.007,"計算":.005,"実験":.005,"予想":.007,"作り手の決定":.017};
+let flow=0;
+function toMap(){const nn=nodes.length,PN=P*.34|0;
+  for(let i=0;i<PN;i++){const n=nodes[i%nn],a=6.2832*U[5*i],q=Math.sqrt(U[5*i+1]),r=.034*(n["@type"]==="Outside"?(.86+.14*q)*1.7:q);
+    const on=!pickN&&!pickB||n["@id"]===pickN||rels.some(e=>shown(e)&&(e.subject===n["@id"]||e.object===n["@id"]));
+    put(i,n.x*MX+r*Math.cos(a),n.y*MY+OFF+r*Math.sin(a),0,n["@type"]==="Decision"||n["@type"]==="Agent"?OCH:INK,on?.7:.12)}
+  for(let i=PN;i<P;i++){const e=rels[i%rels.length];let t=(U[5*i]+flow*.05*(.7+.6*U[5*i+3]))%1,al=.6;
+    /* 測るは記述子から対象へ流れ、消すは相手に届く前に散る */
+    let sp=(U[5*i+1]-.5)*2*WID[e.basis];if(e.relation==="消す"&&t>.62){const d=(t-.62)/.38;sp+=(U[5*i+4]-.5)*.22*d;al*=1-d}
+    if(!GAP[e.basis](t))al=0;const p=bend(e,.07+.86*t),q=bend(e,.075+.86*t),dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1;
+    put(i,p[0]-dy/L*sp,p[1]+dx/L*sp,p[2],e.basis==="作り手の決定"?OCH:RC[e.relation],shown(e)?al:al*.07)}}
+/* ---- 輪: 聞いた波の 1 周期を輪に巻く。規則が決めないことの数だけ切れ、最後に作り手の色で埋まる。
+   ring = 0 切れ目なし、1〜4 切れ目の数、5 埋まる ---- */
+const RR=.72,RA=.16,GW=.2,GA=[45,135,225,315].map(d=>d*Math.PI/180),OUT=[1.42,-.5],RN=4096;let ring=0,loop=null;
+const onRing=(t,d)=>{const q=RR+RA*loop.z[Math.floor(t*RN)%RN]+d,a=2*Math.PI*t;return[q*Math.sin(a),q*Math.cos(a)+.02]};
+function toRing(){if(!loop){const p=params(R0),z=profile(p.f,p.g,0,RN),L=new Float64Array(RN+1);loop={z,L};for(let i=0;i<RN;i++){const a=onRing(i/RN,0),b=onRing((i+1)/RN,0);L[i+1]=L[i]+Math.hypot(a[0]-b[0],a[1]-b[1])}}
+  const L=loop.L,at=v=>{let lo=0,hi=RN-1;while(lo<hi){const c=lo+hi+1>>1;if(L[c]<=v)lo=c;else hi=c-1}return(lo+Math.min(1,(v-L[lo])/(L[lo+1]-L[lo]||1)))/RN},A=P*.8|0,B=P*.96|0;
+  for(let i=0;i<P;i++){const n=(U[5*i+1]-.5)*2,m=U[5*i+2];
+    if(i<A){const t=at(U[5*i]*L[RN]),a=2*Math.PI*t,k=GA.findIndex(g=>Math.abs(a-g)<GW),gone=k>=0&&k<ring,[x,y]=onRing(t,n*.008+(gone?.1+.35*m:0));put(i,x,y,0,INK,gone?0:.72)}
+    else if(i<B){const t=(GA[i%4]+(U[5*i]*2-1)*GW)/(2*Math.PI),[x,y]=onRing(t,ring>4?0:.3*m),q=.034*Math.sqrt(m),b=n*Math.PI;put(i,x+q*Math.cos(b),y+q*Math.sin(b),0,OCH,ring>4?.7:0)}
+    else{const a=2*Math.PI*U[5*i],q=.15+n*.006;put(i,OUT[0]+q*Math.cos(a),OUT[1]+q*Math.sin(a),0,INK,ring>4?.55:0)}}}
+/* ---- WebGL2 ---- */
+const cv=$("#gl"),gl=cv.getContext("webgl2",{antialias:true,alpha:false});
+if(!gl)$("#say").textContent="この頁には WebGL2 が要る。最近の Chrome、Safari、Firefox で開いてください。";
+function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,"#version 300 es\nprecision highp float;\n"+s);gl.compileShader(h);
+  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);return p}
+const pm=prog(`in vec2 q;uniform mat4 M;uniform float n,f,g,e,hs,oc,of;uniform vec4 px,py;out vec3 w;out float h;
+float sn(float t){float v=sin(6.283185307*fract(t));return abs(v)<2e-5?0.:v;}
+void main(){vec2 c=mod(q,n)/n;float u=0.;if(oc<2.)u=sn(f*c.x)*sn(f*c.y);else{float a=1.,k=f;for(int i=0;i<4;i++){u+=a*sn(k*c.x+px[i])*sn(k*c.y+py[i]);a*=.5;k*=2.;}u/=1.875;}
+h=e>0.?u*pow(u*u+e*e,(1./g-1.)/2.)/pow(1.+e*e,(1./g-1.)/2.):(u==0.?0.:sign(u)*pow(abs(u),1./g));
+w=vec3(q.x/n*2.-1.,h*hs+of,q.y/n*2.-1.);gl_Position=M*vec4(w,1.);}`,
+`in vec3 w;in float h;uniform float al,zc;out vec4 o;void main(){if(w.z>zc)discard;vec3 m=normalize(cross(dFdx(w),dFdy(w)));if(m.y<0.)m=-m;float d=max(0.,dot(m,normalize(vec3(-.55,.75,-.35))));
+vec3 c=mix(vec3(.60,.67,.69),vec3(.95,.965,.955),d);o=vec4(c,al);}`);
+const pp=prog(`in vec3 p;in vec4 c;uniform mat4 M;uniform float z;out vec4 k;void main(){gl_Position=M*vec4(p,1.);gl_PointSize=z/gl_Position.w;k=c;}`,
+`in vec4 k;out vec4 o;void main(){float r=length(gl_PointCoord-.5);if(r>.5||k.a<.01)discard;o=vec4(k.rgb,k.a*smoothstep(.5,.25,r));}`);
+const pl=prog(`in vec3 p;uniform mat4 M;void main(){gl_Position=M*vec4(p,1.);}`,`uniform vec4 c;out vec4 o;void main(){o=c;}`);
+const buf=()=>gl.createBuffer(),bq=buf(),bi=buf(),bp=buf(),bc=buf(),bl=buf();let mN=0,mI=0;
+function mesh(n){if(n===mN)return;mN=n;const v=new Float32Array((n+1)**2*2),ix=new Uint32Array(n*n*6);let k=0;for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){v[k++]=i;v[k++]=j}k=0;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i,b=a+n+1;ix[k++]=a;ix[k++]=b;ix[k++]=a+1;ix[k++]=a+1;ix[k++]=b;ix[k++]=b+1}mI=k;
+  gl.bindBuffer(gl.ARRAY_BUFFER,bq);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,ix,gl.STATIC_DRAW)}
+const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
+const HOME={relief:[-.42,.62,4.6,0],space:[-.62,.36,5.6,0],map:[0,0,3.75,-.06],ring:[0,0,3.75,0]};let cam=[...HOME.relief],goal=[...HOME.relief];
+function matrix(){const[a,b,d,sh]=cam,w=cv.width/cv.height,F=1/Math.tan(.36),zoom=Math.min(1,w/1.55),ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=-Math.sin(b); /* b は見下ろす角度。正で上から見る */
+  const V=new Float32Array([ca,sb*sa,cb*sa,0, 0,cb,-sb,0, -sa,sb*ca,cb*ca,0, 0,sh,-d,1]);
+  const z=Math.min(zoom,view[1]);
+  return mul(new Float32Array([F*z/w,0,0,0,0,F*z,0,0,0,-view[0],-1.002,-1,0,0,-.2002,0]),V)}
+/* 見出しと下の帯に隠れない所の中央に置く。view = [上下のずれ, 倍率] */
+let view=[0,1],aim=[0,1];
+function layout(){const bar=S.scene==="map"&&piece<0?"#mapbar":piece>=0?"#piece":"#panel",lo=Math.max(200,$(bar).getBoundingClientRect().top||innerHeight),hb=$("header").getBoundingClientRect().bottom,
+    hi=innerWidth>1080?(S.scene==="map"?hb*.8:hb*.3):hb,room=lo-hi;
+  aim=[1-(lo+hi)/innerHeight,Math.max(.45,Math.min(1,room/innerHeight/({map:.64,ring:.76}[S.scene]||.6)))]}
+function project(M,x,y,z){const w=M[3]*x+M[7]*y+M[11]*z+M[15];return[((M[0]*x+M[4]*y+M[8]*z+M[12])/w+1)/2*innerWidth,(1-(M[1]*x+M[5]*y+M[9]*z+M[13])/w)/2*innerHeight]}
+function attr(p,n,b,s){const l=gl.getAttribLocation(p,n);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0)}
+const u=(p,n)=>gl.getUniformLocation(p,n);
+function lines(M,a,c,kind=gl.LINES){gl.useProgram(pl);gl.bindBuffer(gl.ARRAY_BUFFER,bl);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.DYNAMIC_DRAW);attr(pl,"p",bl,3);gl.uniformMatrix4fv(u(pl,"M"),false,M);gl.uniform4f(u(pl,"c"),...c);gl.drawArrays(kind,0,a.length/3)}
+const BOX=[];for(const a of[-1,1])for(const b of[-1,1])BOX.push(-1,a*.75,b*.95,1,a*.75,b*.95, a,-.75,b*.95,a,.75,b*.95, a,b*.75,-.95,a,b*.75,.95);
+let surf=1,axes=[];
+function frame(now){const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth*dpr|0,H=innerHeight*dpr|0;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const dt=Math.min(.05,(now-(frame.t||now))/1000);frame.t=now;
+  for(let i=0;i<4;i++)cam[i]+=(goal[i]-cam[i])*(reduce?1:1-Math.exp(-dt*5));
+  for(let i=0;i<2;i++)view[i]+=(aim[i]-view[i])*(reduce?1:1-Math.exp(-dt*5));
+  if(S.scene==="map"&&!reduce){flow+=dt}if(S.scene==="map")toMap();
+  if(piece>=0&&PIECE[piece].grid){const b=$("#acts").querySelectorAll("button")[1];if(b)b.disabled=S.k===5||!heard()}
+  const settled=S.scene==="map"&&now-changed>2600;
+  for(let i=0;i<P;i++){const r=reduce||settled?1:1-Math.exp(-dt*(2.6+5*U[5*i+4]));for(let k=0;k<3;k++)pos[3*i+k]+=(tgt[3*i+k]-pos[3*i+k])*r;for(let k=0;k<4;k++)col[4*i+k]+=(tcol[4*i+k]-col[4*i+k])*r}
+  surf+=((S.scene==="relief"?1:0)-surf)*(reduce?1:1-Math.exp(-dt*6));
+  gl.viewport(0,0,W,H);gl.clearColor(.835,.863,.859,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  const M=matrix();
+  if(surf>.02){gl.enable(gl.DEPTH_TEST);const n=Math.min(512,cur.N);mesh(n);gl.useProgram(pm);attr(pm,"q",bq,2);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.uniformMatrix4fv(u(pm,"M"),false,M);
+    for(const[k,v]of[["n",n],["f",cur.f],["g",cur.g],["e",S.eps],["hs",hScale()],["al",surf],["zc",cutZ()],["oc",+S.oct],["of",hOff()]])gl.uniform1f(u(pm,k),v);gl.uniform4f(u(pm,"px"),...PX);gl.uniform4f(u(pm,"py"),...PY);
+    gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2,2);gl.drawElements(gl.TRIANGLES,mI,gl.UNSIGNED_INT,0);gl.disable(gl.POLYGON_OFFSET_FILL);
+    /* 切り口。上の縁が、鳴っている波形そのもの（高さの倍率だけが違う） */
+    const y=cutZ(),a=[],hs=hScale(),off=hOff(),base=-SMAX*HS-.10,q=Math.max(1,cur.N>>10);
+    for(let i=0;i<=cur.N;i+=q){const x=i/cur.N*2-1,h=cur.z[i%cur.N]*hs+off;a.push(x,h,y,x,base,y)}lines(M,a.splice(0),[.11,.17,.21,surf],gl.TRIANGLE_STRIP);
+    for(let i=0;i<=cur.N;i+=q){const x=i/cur.N*2-1,h=cur.z[i%cur.N]*hs+off;a.push(x,h+.012,y+.004,x,h-.016,y+.004)}lines(M,a,[.84,.42,.30,surf],gl.TRIANGLE_STRIP)}
+  gl.disable(gl.DEPTH_TEST);if(S.scene==="relief"&&surf>.5)gl.enable(gl.DEPTH_TEST);gl.depthMask(false);
+  if(S.scene==="space")lines(M,BOX,[.32,.38,.42,.55]);
+  gl.useProgram(pp);for(const[b,d,n,s]of[[bp,pos,"p",3],[bc,col,"c",4]]){gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.DYNAMIC_DRAW);attr(pp,n,b,s)}
+  gl.uniformMatrix4fv(u(pp,"M"),false,M);gl.uniform1f(u(pp,"z"),8.6*dpr*Math.min(1,innerHeight/900));gl.drawArrays(gl.POINTS,0,P);
+  if(S.scene==="space"){const x=fx(cur.f),y=gy(cur.g),z=sz(cur.s),r=.07;lines(M,[x-r,y,z,x+r,y,z,x,y-r,z,x,y+r,z,x,y,z-r,x,y,z+r],[0,0,0,1])}
+  gl.depthMask(true);placeLabels(M);requestAnimationFrame(frame)}
+/* ---- 札 ---- */
+const lab=$("#labels");let labScene="";
+function placeLabels(M){if(S.scene==="relief"){if(labScene){lab.replaceChildren();labScene=""}return}
+  if(labScene!==S.scene){lab.replaceChildren();labScene=S.scene;axes=S.scene==="ring"?[...GA.map((a,i)=>[1.12*Math.sin(a),1.06*Math.cos(a)+.02,i+1]),[OUT[0],OUT[1]-.25,5]].map(([x,y,n])=>{const b=document.createElement("span");b.className="ring";b.textContent=W[PIECE.length-1].names[n-1];return[b,x,y,0,n]}):S.scene==="map"?nodes.map(n=>{const b=document.createElement("button");b.textContent=n.label;b.style.color="inherit";b.onclick=()=>{pickN=pickN===n["@id"]?null:n["@id"];mapText()};return[b,n.x*MX,n.y*MY+OFF,0,n["@id"]]})
+    :[["周波数 f",0,-.86,1.1],["冪 γ",-1.12,0,.95],["振幅 s",1.14,-.8,0],["いまの設定",0,0,0,"now"]].map(([t,...r])=>{const b=document.createElement("span");b.className="ax";b.textContent=t;return[b,...r]});lab.append(...axes.map(a=>a[0]))}
+  for(const a of axes){let[b,x,y,z,id]=a;if(id==="now"){x=fx(cur.f);y=gy(cur.g)+.13;z=sz(cur.s);b.style.color="var(--ink)"}
+    const[l,t]=project(M,x,y,z);b.style.left=l+"px";b.style.top=t+"px";if(S.scene==="ring"){b.classList.toggle("on",ring>=id);b.setAttribute("aria-hidden",ring<id)}if(b.tagName==="BUTTON")b.setAttribute("aria-pressed",pickN===id)}}
+/* ---- 図 2 枚 ---- */
+function plot(c,fn){const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=w*d;c.height=h*d;const x=c.getContext("2d");x.scale(d,d);fn(x,w,h)}
+function charts(){const{z,F,C,N,f}=cur,lv=level(),dc=fitNow().c;
+  plot($("#wave"),(x,w,h)=>{x.strokeStyle="#a9b6b7";x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();x.strokeStyle="#1c2b36";x.lineWidth=1.4;x.beginPath();for(let i=0;i<=N;i++)x.lineTo(i/N*w,h/2-(z[i%N]*lv+dc)*(h/2-4));x.stroke()});
+  plot($("#spec"),(x,w,h)=>{const X=k=>Math.log(k)/Math.log(512)*w,B=h-14,L=Math.max(...F.re.slice(1,N/2+1).map((r,i)=>Math.hypot(r,F.im[i+1])));x.strokeStyle="#2b4c86";x.lineWidth=1.3;
+    x.beginPath();for(let k=1;k<=N/2;k++){const a=20*Math.log10(Math.hypot(F.re[k],F.im[k])/L*lv+1e-9),y=Math.max(0,1+a/70)*(B-4);if(y>0){x.moveTo(X(k),B);x.lineTo(X(k),B-y)}}x.stroke();
+    x.fillStyle="#51626b";x.font="11px Hiragino Sans, sans-serif";for(const hz of[100,1000,10000]){const p=X(hz/BASE);x.fillText(hz>=1000?hz/1000+" kHz":hz+" Hz",p-14,h-1)}
+    x.strokeStyle=x.fillStyle="#a23a45";x.lineWidth=2;x.beginPath();x.moveTo(X(C),0);x.lineTo(X(C),B);x.stroke();x.setLineDash([2,3]);x.beginPath();x.moveTo(X(cur.Cp),0);x.lineTo(X(cur.Cp),B);x.stroke()});
+  $("#speccap").innerHTML=`倍音の強さ。赤い実線が振幅の重心 <b>${Math.round(C*BASE)} Hz</b>、点線がパワーの重心 <b>${Math.round(cur.Cp*BASE)} Hz</b>。格子が扱える上限は ${(N/2*BASE/1000).toFixed(1)} kHz`}
+/* ---- 言葉 ---- */
+const fmt=(x,n)=>x.toFixed(n);
+function say(){if(piece>=0)return pieceSay();const{f,g,C}=cur,db=20*Math.log10(level()),int=Math.abs(f-Math.round(f))<1e-6;
+  if(S.scene==="space")return S.mode==="rule"?(S.exp==="common"?"規則が作れる面をすべて粒子で置くと、箱ではなく 1 枚の平行四辺形になる。母数は 3 つでも、動ける向きは 2 つしかない。":"min-max で書き出すと振幅 s の向きが消え、粒子は箱の 1 つの面へつぶれる。"):S.exp==="common"?"規則を外すと 3 つを別々に選べて、粒子は箱を埋める。":"規則を外しても、min-max で書き出すと振幅 s の向きが消え、粒子は箱の 1 つの面だけを埋める。";
+  if(S.oct==="4")return `論文と同じ、4 オクターブを重ねた面。鳴っているのは切った 1 本の線の音で、切る所を変えると音も変わる。振幅の重心は ${Math.round(C*BASE)} Hz。${!int?"f が整数でないので、領域の継ぎ目に段差がある。点を増やすと、重心は増えていく。":S.eps>0?"丸めた幅に格子が届いた後は、重心は動かない。":g>1?"点を増やすと、ここでも重心は増えていく。計算で見たことで、論文に証明はない。":""}`;
+  let t=`波の細かさは f × 44 Hz = ${Math.round(f*BASE)} Hz。振幅の重心は ${Math.round(C*BASE)} Hz、パワーの重心は ${Math.round(cur.Cp*BASE)} Hz。`;
+  if(!int)t+=Math.abs(2*f-Math.round(2*f))<1e-6?"f が半整数なので、領域の継ぎ目は値がつながり、傾きだけが折れる。":"f が整数でないので、領域の継ぎ目に段差があり、粒子がそこにも集まる。";else if(S.eps>0)t+="ゼロの線が丸められ、格子が丸めた幅に届いた後は、どちらの重心も動かない。";else if(g>1)t+="格子を細かくすると、規則は同じまま高い倍音が足され、振幅の重心だけが大きく上がる。";
+  return t+(S.exp==="minmax"?" 音量はどの面も同じ。":` 音量は最大の面から ${fmt(db,1)} dB。`)}
+function mapText(){const n=pickN&&byId[pickN];$("#say").textContent=n?`${n.label}。${n.note}`:"量を点に、関係を線にした地図。黒は「決める」、赤は「消す」、青は「測る」、黄土は作り手の決定。線の質が根拠の種類を表す。点を押すと、その量に関わる線だけが残る。";
+  const L=rels.filter(shown);$("#rel").replaceChildren(...L.map(r=>{const li=document.createElement("li");li.innerHTML=`<b class="k${r.relation}">${byId[r.subject].label} が ${byId[r.object].label} を${r.relation}</b><br>${r.statement} <small>${r.basis}、${r.ref}</small>`;return li}));
+  if(!L.length){const li=document.createElement("li");li.textContent="この点につながる線はない。";$("#rel").append(li)}
+  $$("#basis button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.b===(pickB||"")))}
+const DASH={"定義":["1",""],"定理":["4",""],"計算":["3","7 5"],"実験":["3","12 8"],"予想":["4","2 8"],"作り手の決定":["8",""]};
+[["","すべての根拠"],["定義","規則の定義"],["定理","定理・命題（証明あり）"],["予想","予想（証明なし）"],["計算","計算だけ"],["実験","実験"],["作り手の決定","作り手の決定"]].forEach(([b,t])=>{const e=document.createElement("button");e.dataset.b=b;
+  e.innerHTML=(b?`<svg><path d="M0 4H40" stroke="${b==="作り手の決定"?"#8a6100":"#1c2b36"}" stroke-width="${DASH[b][0]}" stroke-dasharray="${DASH[b][1]}"/></svg>`:"<svg></svg>")+t;e.onclick=()=>{pickB=b||null;mapText()};$("#basis").append(e)});
+/* ---- 操作 ---- */
+const INP={rule:[["V","感情価 V",-1,1,.01,2],["A","覚醒度 A",-1,1,.0125,2]],free:[["f","周波数 f",3,7,.05,2],["s","振幅 s",.06,.3,.005,3],["g","冪 γ",.9,2.6,.05,2]]};
+let builtMode="";
+function controls(){if(builtMode!==S.mode){builtMode=S.mode;$("#inputs").innerHTML=INP[S.mode].map(([k,l,a,b,c])=>`<label class="r">${l}<input type="range" data-k="${k}" min="${a}" max="${b}" step="${c}"><output></output></label>`).join("")+(S.mode==="rule"?'<div id="derived" style="font-size:12px;color:var(--soft)"></div>':"");
+    $$("#inputs input").forEach(e=>e.oninput=()=>{S[e.dataset.k]=+e.value;update()})}
+  $$("#inputs input").forEach(e=>{const d=INP[S.mode].find(x=>x[0]===e.dataset.k);e.value=S[d[0]];e.nextElementSibling.textContent=fmt(S[d[0]],d[5])});
+  if(S.mode==="rule")$("#derived").textContent=`f ${fmt(cur.f,2)}　s ${fmt(cur.s,3)}　γ ${fmt(cur.g,2)}`;
+  $("#n").value=S.k;$("#on").textContent=2**S.k;$("#eps").value=S.eps;$("#oeps").textContent=fmt(S.eps,3);
+  for(const[q,k]of[["#mode button","mode"],["#exp button","exp"],["#oct button","oct"],["#scenes button","scene"]])$$(q).forEach(b=>b.setAttribute("aria-pressed",Object.values(b.dataset)[0]===S[k]))}
+let changed=0,queued=false;
+function update(){if(queued)return;queued=true;setTimeout(()=>{queued=false;apply()},16)}
+function apply(){changed=performance.now();analyse();controls();document.body.className=S.scene+(piece>=0?" piece":"");
+  if(S.scene==="relief")toRelief();else if(S.scene==="space")toSpace();else if(S.scene==="ring")toRing();
+  if(S.scene==="map"){mapText()}else{charts();$("#say").textContent=say()}if(piece>=0)pieceBar();layout();sound();setVol();playText()}
+function scene(s){if(S.scene!==s){S.scene=s;goal=[...HOME[s]]}}
+$$("#scenes button").forEach(b=>b.onclick=()=>{scene(b.dataset.s);update()});
+$$("#exp button").forEach(b=>b.onclick=()=>{S.exp=b.dataset.e;update()});
+$$("#oct button").forEach(b=>b.onclick=()=>{S.oct=b.dataset.o;update()});
+$$("#mode button").forEach(b=>b.onclick=()=>{if(b.dataset.m==="free"&&S.mode==="rule"){const p=params(S);S.f=p.f;S.s=p.s;S.g=p.g}S.mode=b.dataset.m;update()});
+$("#n").oninput=e=>{S.k=+e.target.value;update()};$("#eps").oninput=e=>{S.eps=+e.target.value;update()};
+const volume=e=>{vol=+e.target.value;$("#vol").value=$("#pvol").value=vol;setVol()};$("#vol").oninput=$("#pvol").oninput=volume;$$(".play").forEach(b=>b.onclick=()=>toggle(!voiceOn));
+let drag=null;cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=()=>drag=null;
+cv.onpointermove=e=>{if(!drag||S.scene==="map"||S.scene==="ring")return;goal[0]+=(e.clientX-drag[0])*.006;goal[1]=Math.max(.05,Math.min(1.5,goal[1]+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]};
+cv.addEventListener("wheel",e=>{e.preventDefault();goal[2]=Math.max(2,Math.min(7,goal[2]*Math.exp(e.deltaY*.001)))},{passive:false});
+/* ---- 通して聞く ---- */
+const W=WORDS.steps,R0={scene:"relief",mode:"rule",V:-1,A:0,eps:0,exp:"common",oct:"1",k:5};
+const EDGE={...R0,mode:"free",f:5,s:.3,g:1,k:10};
+/* two: 2 つの状態を切り替える。seen は「もう一方を聞いた」かどうか */
+const PIECE=[{s:R0,quiet:true},{s:R0},{s:R0,grid:true},
+  {s:{...R0,k:10},two:[{eps:0},{eps:.353}],trace:true},
+  {s:EDGE,two:[{f:5},{f:5.25}]},
+  {s:{...R0,k:10},two:[{exp:"common"},{exp:"minmax"}],depth:true},
+  {s:{...R0,scene:"ring"},quiet:true,ring:true}];
+const KS=[5,6,7,8,9,10,11,12,13,14];
+let piece=0,mark=0,reached=5;
+/* 点の数ごとの重心と、前の音との差。ε = 0 と ε = 0.353 */
+const TRACE=[0,.353].map(e=>{let q=null;return KS.map(k=>{const p=params(R0),F=fft(profile(p.f,p.g,e,2**k)),H=partials(F),d=q?diffDb(H,q):null;q=H;return{k,hz:centroid(F)*BASE,d}})});
+const at=k=>TRACE[0][k-5],num=x=>Math.round(x).toLocaleString("ja-JP");
+const fill=(t,o)=>t.replace(/\{(\w+)\}/g,(_,k)=>o[k]);
+const second=st=>st.two&&Object.entries(st.two[1]).every(([k,v])=>S[k]===v);
+function pieceSay(){const st=PIECE[piece],w=W[piece],N=num(cur.N),h=num(cur.C*BASE);
+  if(st.grid){if(mark)return fill(S.k!==mark?w.marked:mark===KS.at(-1)?w.markedEnd:w.markedNow,{N,hz:h,mark:num(2**mark),markHz:num(at(mark).hz)});return S.k===5?fill(w.say,{N}):fill(w.after,{N,hz:h,diff:at(S.k).d.toFixed(0).replace("-","−")})}
+  if(st.ring)return w.says[ring];
+  return second(st)?fill(w.on,{hz:h}):w.say}
+function btn(t,fn,o={}){const b=document.createElement("button");b.textContent=t;b.onclick=fn;if("on"in o)b.setAttribute("aria-pressed",o.on);b.disabled=!!o.off;b.dataset.a=t;return b}
+function pairOf(list){const d=document.createElement("div");d.className="pair";d.append(...list);return d}
+const smallText=()=>[!voiceOn&&!quiet()?WORDS.silent:"",PIECE[piece].grid&&S.k>=10?WORDS.note1024:"",PIECE[piece].ring?W[piece].basis[ring]:""].join("");
+function pieceBar(){const st=PIECE[piece],w=W[piece],A=$("#acts"),had=document.activeElement&&document.activeElement.dataset.a,put=o=>()=>{Object.assign(S,o);apply()};
+  $("#where").textContent=`${piece+1} / ${PIECE.length}　${w.name}`;$("#prev").disabled=piece===0;$("#next").textContent=piece===0?WORDS.start:piece===PIECE.length-1&&ring>4?WORDS.free:WORDS.next;
+  $("#next").className=st.grid&&!mark?"":"main";
+  const L=[];
+  if(st.grid){L.push(btn(w.double,()=>{S.k++;reached=Math.max(reached,S.k);apply()},{off:S.k>=KS.at(-1)}),btn(w.same,()=>{if(heard()){mark=S.k;apply()}},{off:S.k===5||!heard()}),btn(w.again,()=>{S.k=5;mark=0;reached=5;apply()},{off:S.k===5}))}
+  if(st.depth)L.push(pairOf([btn(w.deep,put({V:-1}),{on:S.V===-1}),btn(w.shallow,put({V:1}),{on:S.V===1})]));
+  if(st.two)L.push(pairOf([btn(w.a,put(st.two[0]),{on:!second(st)}),btn(w.b,put(st.two[1]),{on:!!second(st)})]));
+  A.replaceChildren(...L);if(had){const b=[...A.querySelectorAll("button")].find(b=>b.dataset.a===had&&!b.disabled);if(b)b.focus()}
+  $("#small").textContent=smallText();
+  $("#legend").innerHTML=st.ring&&ring>4?['<path d="M0 4H40" stroke="#1c2b36" stroke-width="2"/>','<path d="M0 4H40" stroke="#8a6100" stroke-width="7"/>','<circle cx="20" cy="4" r="3.2" fill="none" stroke="#1c2b36"/>'].map((p,i)=>`<span><svg>${p}</svg>${w.legend[i]}</span>`).join(""):"";
+  const c=$("#trace"),show=st.grid||st.trace;c.style.display=show?"block":"none";if(show)trace(c,st)}
+/* 上: 数。下: 音の変化。軸を重ねない */
+function trace(c,st){plot(c,(x,w,h)=>{const l=44,X=k=>l+(k-5)/9*(w-l-14),top=st.grid?reached:14,rows=st.grid?[TRACE[0]]:TRACE,e=S.eps>0?1:0;
+  x.font="11px Hiragino Sans, sans-serif";x.fillStyle="#51626b";x.fillText(WORDS.trace.number,l,10);x.fillText(WORDS.trace.change,l,82);
+  const Y=v=>70-Math.log(v/200)/Math.log(6000/200)*54,Z=d=>88+Math.min(1,-d/80)*40;
+  x.strokeStyle="#a9b6b7";x.beginPath();x.moveTo(l,70);x.lineTo(w-14,70);x.moveTo(l,88);x.lineTo(w-14,88);x.stroke();
+  x.textAlign="right";x.fillText("200",l-6,72);x.fillText("6,000",l-6,20);x.fillText("0",l-6,92);x.fillText("−80",l-6,131);x.textAlign="center";
+  for(const k of KS)if(k%2)x.fillText(num(2**k),X(k),143);
+  rows.forEach((R,i)=>{const on=st.grid||i===e;x.globalAlpha=on?1:.28;x.strokeStyle=x.fillStyle="#a23a45";x.lineWidth=2;x.beginPath();R.filter(r=>r.k<=top).forEach(r=>x.lineTo(X(r.k),Y(r.hz)));x.stroke();
+    if(on){R.filter(r=>r.k<=top).forEach(r=>{x.beginPath();x.arc(X(r.k),Y(r.hz),r.k===S.k?4.5:2.5,0,7);x.fill()});
+      x.fillStyle="#2b4c86";R.filter(r=>r.k<=top&&r.d!==null&&r.d>-80).forEach(r=>x.fillRect(X(r.k)-7,Z(r.d),14,128-Z(r.d)))}x.globalAlpha=1});
+  if(st.grid&&mark){x.strokeStyle="#1c2b36";x.lineWidth=1.5;x.setLineDash([4,3]);x.beginPath();x.moveTo(X(mark),14);x.lineTo(X(mark),130);x.stroke();x.setLineDash([]);x.fillStyle="#1c2b36";x.textAlign=mark>9?"right":"left";x.fillText(WORDS.trace.ear,X(mark)+(mark>9?-6:6),mark>9?24:24)}})}
+function go(i){piece=i;ring=0;labScene="";lab.replaceChildren();const st=PIECE[i];pickN=pickB=null;if(st.grid){mark=0;reached=5}const{scene:sc,...o}=st.s;Object.assign(S,o);scene(sc);apply()}
+function leave(){piece=-1;pickN=pickB=null;labScene="";lab.replaceChildren();Object.assign(S,R0,{scene:"relief",k:7});S.scene="map";scene("relief");$("#scenes #switch").textContent=WORDS.piece;apply()}
+$("h1").textContent=WORDS.title;$("#prev").textContent=WORDS.prev;$("#prev").onclick=()=>{if(PIECE[piece].ring&&ring>0){ring--;apply()}else go(piece-1)};
+$("#next").onclick=()=>{if(PIECE[piece].ring){if(ring>4)return leave();ring++;return apply()}if(!piece&&!voiceOn)toggle(true);go(piece+1)};
+$("#switch").textContent=WORDS.free;$("#switch").onclick=()=>{if(piece>=0)leave();else{$("#switch").textContent=WORDS.free;go(0)}};
+addEventListener("keydown",e=>{if(piece<0||e.repeat||e.metaKey||e.ctrlKey||e.altKey||e.target.matches("input"))return;if(e.key==="ArrowRight"&&!(PIECE[piece].ring&&ring>4))$("#next").click();if(e.key==="ArrowLeft"&&piece>0)$("#prev").click()});
+addEventListener("resize",()=>{if(piece>=0)pieceBar();else if(S.scene!=="map")charts();layout()});
+/* #piece=3 で場面を、#scene=space&mode=free&k=10 で操作盤の状態を開ける */
+const LIM={V:[-1,1],A:[-1,1],f:[3,7],s:[.06,.3],g:[.9,2.6],k:[5,10],eps:[0,.4]},ONE={scene:["relief","space","map"],mode:["rule","free"],exp:["common","minmax"],oct:["1","4"]};
+{const q=new URLSearchParams(location.hash.slice(1)),n=Number(q.get("piece"));
+  if(q.has("piece")&&PIECE[n]){piece=n;Object.assign(S,PIECE[n].s)}
+  else for(const[k,v]of q){const x=k==="k"?Math.round(+v):+v;if(LIM[k]&&v!==""&&x>=LIM[k][0]&&x<=LIM[k][1]){S[k]=x;piece=-1}else if(ONE[k]&&ONE[k].includes(v)){S[k]=v;piece=-1}}}
+if(piece<0)$("#switch").textContent=WORDS.piece;
+goal=[...HOME[S.scene]];cam=[...goal];surf=S.scene==="relief"?1:0;
+analyse();if(S.scene==="relief")toRelief();else if(S.scene==="space")toSpace();else if(S.scene==="ring")toRing();else toMap();pos.set(tgt);col.set(tcol);apply();view=[...aim];if(gl)requestAnimationFrame(frame);
+</script></body></html>

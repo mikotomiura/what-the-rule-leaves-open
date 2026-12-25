@@ -1,0 +1,8 @@
+Copyright (c) 2026 Mikoto Miura and Yuusuke Harada
+
+The piece as seen and heard, its images, recordings and audio (media/, records/v0/*.wav), the texts (concept.txt, README.md,
+README.ja.md, the words shown by workbench.html) and the recorded results (records/**/*.txt, records/**/*.json) are
+licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0). The source code is licensed under
+the MIT License in LICENSE.
+
+To view a copy of the CC BY 4.0 license, visit https://creativecommons.org/licenses/by/4.0/
