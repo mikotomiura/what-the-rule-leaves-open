@@ -1,21 +1,39 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>What the Rule Leaves Open: recordings and audio examples</title>
-<style>body{margin:0 auto;max-width:760px;padding:40px 20px 80px;font:16px/1.6 Georgia,serif;color:#1c2b36;background:#eef2f1}h1{font-size:26px;line-height:1.25}h2{font-size:19px;margin-top:44px}video{width:100%;background:#d6dddb}audio{width:100%;height:36px}dt{margin-top:18px}dd{margin:4px 0 0}a{color:#a23a45}</style>
-<h1>What the Rule Leaves Open</h1>
-<p>Mikoto Miura, 2026. Recordings and audio examples. The piece itself runs in the browser: <a href="./">open the piece</a> (sound starts after the first touch). The test page used while making it: <a href="workbench.html?lang=en">open the workbench</a>.</p>
-<h2>The piece (2 min)</h2>
+<!-- 言葉は ?lang=ja か ?lang=en で選ぶ。なければブラウザの言語。スクリプトが動かないときは英語 -->
+<script>const Q=new URLSearchParams(location.search).get("lang");document.documentElement.lang=["ja","en"].includes(Q)?Q:(navigator.language||"").startsWith("ja")?"ja":"en"</script>
+<style>body{margin:0 auto;max-width:760px;padding:40px 20px 80px;font:16px/1.6 Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;color:#1c2b36;background:#eef2f1}html[lang=ja] body{line-height:1.9}html[lang=en] body [lang=ja]:not(button),html[lang=ja] body [lang=en]:not(button){display:none}h1{font-size:26px;line-height:1.35;margin-right:90px}h2{font-size:19px;margin-top:44px}video{width:100%;background:#d6dddb}audio{width:100%;height:36px}dt{margin-top:18px}dd{margin:4px 0 0}a{color:#a23a45}blockquote{margin:28px 0;padding-left:20px;border-left:2px solid #a23a45}#lang{float:right;font:inherit;font-size:14px;color:inherit;background:none;border:1px solid #8a979c;border-radius:4px;padding:4px 12px;cursor:pointer}</style>
+<button id="lang" type="button" hidden></button>
+<h1 lang="en">What the Rule Leaves Open</h1>
+<h1 lang="ja">規則が決めないこと</h1>
+<p lang="en">Mikoto Miura, 2026. A two-minute browser piece in which a line crosses a relief and the cut beneath it sounds. <a href="./">Open the piece</a> (sound starts after the first touch). The test page used while making it: <a href="workbench.html?lang=en">open the workbench</a>.</p>
+<p lang="ja">三浦尊統、2026 年。線が起伏を渡り、その切り口が鳴る。ブラウザで動く 2 分の作品。<a href="./">作品を開く</a>（音は一度触れると出る）。作るときに使った試しの頁は、<a href="workbench.html?lang=ja">操作盤を開く</a>。</p>
+<blockquote lang="en">An abyss lying in the depths of the heart, and a fierce impulse with nowhere to go. The moment they are brought out into the world, they are mercilessly pared away by the outline called reality. I must grind my own body to powder to round off their sharpness, and force them into a shape this world can receive.</blockquote>
+<blockquote lang="ja">心の奥底に横たわる深淵と、行き場のない強い衝動。それらは外の世界へ連れ出された瞬間、現実という輪郭によって無残に削ぎ落とされる。私は自らの身を粉にしてその鋭さを丸め、この世界が受け止められる形へと押し込めなければならない。</blockquote>
+<h2 lang="en">The piece (2 min)</h2>
+<h2 lang="ja">作品（2 分）</h2>
 <video controls preload="none" poster="media/still.jpg" src="media/piece.mp4"></video>
-<h2>The workbench (49 s)</h2>
-<p>The grid is refined from 32 to 1024 points; the rounding is turned on and off; then the shallow and the deep surface are compared on a common height scale and on a scale of their own.</p>
+<h2 lang="en">The workbench (49 s)</h2>
+<h2 lang="ja">操作盤（49 秒）</h2>
+<p lang="en">The grid is refined from 32 to 1024 points; the rounding is turned on and off; then the shallow and the deep surface are compared on a common height scale and on a scale of their own.</p>
+<p lang="ja">格子を 32 点から 1024 点まで細かくし、丸めを入れて外し、浅い面と深い面を、共通の高さの尺度と 1 枚ごとの尺度で比べる。</p>
 <video controls preload="none" poster="media/workbench.jpg" src="media/workbench.mp4"></video>
-<h2>Six audio examples (4 s each)</h2>
-<p>The outline of the cut, played 44 times a second as a sound wave. Examples 1 to 4 are the deep surface (valence &minus;1, arousal 0); 5 and 6 are the shallow one (valence +1, arousal 0).</p>
+<h2 lang="en">Six audio examples (4 s each)</h2>
+<h2 lang="ja">音の例 6 本（各 4 秒）</h2>
+<p lang="en">The outline of the cut, played 44 times a second as a sound wave. Examples 1 to 4 are the deep surface (valence &minus;1, arousal 0); 5 and 6 are the shallow one (valence +1, arousal 0).</p>
+<p lang="ja">切り口の輪郭を、1 秒に 44 回くり返す音の波として鳴らしたもの。1 から 4 は深い面（快さ &minus;1、高ぶり 0）、5 と 6 は浅い面（快さ +1、高ぶり 0）。</p>
 <dl>
-<dt>1. Grid of 32 points</dt><dd><audio controls preload="none" src="media/audio/audio1-grid-32.wav"></audio></dd>
-<dt>2. Grid of 512 points</dt><dd><audio controls preload="none" src="media/audio/audio2-grid-512.wav"></audio></dd>
-<dt>3. Grid of 1024 points</dt><dd><audio controls preload="none" src="media/audio/audio3-grid-1024-deep.wav"></audio></dd>
-<dt>4. Grid of 1024 points, rounded (&epsilon; = 0.353)</dt><dd><audio controls preload="none" src="media/audio/audio4-grid-1024-rounded.wav"></audio></dd>
-<dt>5. Shallow surface, common height scale</dt><dd><audio controls preload="none" src="media/audio/audio5-shallow-common-scale.wav"></audio></dd>
-<dt>6. Shallow surface, stretched to its own full depth</dt><dd><audio controls preload="none" src="media/audio/audio6-shallow-per-image-scale.wav"></audio></dd>
+<dt><span lang="en">1. Grid of 32 points</span><span lang="ja">1. 格子 32 点</span></dt><dd><audio controls preload="none" src="media/audio/audio1-grid-32.wav"></audio></dd>
+<dt><span lang="en">2. Grid of 512 points</span><span lang="ja">2. 格子 512 点</span></dt><dd><audio controls preload="none" src="media/audio/audio2-grid-512.wav"></audio></dd>
+<dt><span lang="en">3. Grid of 1024 points</span><span lang="ja">3. 格子 1024 点</span></dt><dd><audio controls preload="none" src="media/audio/audio3-grid-1024-deep.wav"></audio></dd>
+<dt><span lang="en">4. Grid of 1024 points, rounded (&epsilon; = 0.353)</span><span lang="ja">4. 格子 1024 点、丸めあり（&epsilon; = 0.353）</span></dt><dd><audio controls preload="none" src="media/audio/audio4-grid-1024-rounded.wav"></audio></dd>
+<dt><span lang="en">5. Shallow surface, common height scale</span><span lang="ja">5. 浅い面、共通の高さの尺度</span></dt><dd><audio controls preload="none" src="media/audio/audio5-shallow-common-scale.wav"></audio></dd>
+<dt><span lang="en">6. Shallow surface, stretched to its own full depth</span><span lang="ja">6. 浅い面、1 枚ごとに最大の深さまで伸ばしたもの</span></dt><dd><audio controls preload="none" src="media/audio/audio6-shallow-per-image-scale.wav"></audio></dd>
 </dl>
+<script>
+const B=document.getElementById("lang"),TITLE={en:"What the Rule Leaves Open: recordings and audio examples",ja:"規則が決めないこと: 録画と音の例"};
+const show=l=>{document.documentElement.lang=l;document.title=TITLE[l];B.textContent=l==="ja"?"English":"日本語";B.lang=l==="ja"?"en":"ja"};
+show(document.documentElement.lang);B.hidden=false;
+B.onclick=()=>{const l=document.documentElement.lang==="ja"?"en":"ja";show(l);try{history.replaceState(null,"","?lang="+l)}catch{}};
+</script>
 </html>

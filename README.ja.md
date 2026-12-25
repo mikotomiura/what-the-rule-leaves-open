@@ -14,7 +14,7 @@
 | | |
 |---|---|
 | [作品](https://mikotomiura.github.io/what-the-rule-leaves-open/) | 何もしなくても 2 分で流れ、また始めに戻る。触れると、線はそこへ寄り、形はへこみ、音が返る。音は一度触れると出る。`f` で全画面。 |
-| [録画と音の例 6 本](https://mikotomiura.github.io/what-the-rule-leaves-open/recordings.html) | 作品と操作盤の録画、選択ごとの切り口の音（英語の頁）。 |
+| [録画と音の例 6 本](https://mikotomiura.github.io/what-the-rule-leaves-open/recordings.html?lang=ja) | 作り手の言葉、作品と操作盤の録画、選択ごとの切り口の音。頁の中で日本語と英語を切り替えられる。 |
 | [操作盤](https://mikotomiura.github.io/what-the-rule-leaves-open/workbench.html?lang=ja) | 下の 3 つの選択を 1 つずつ変えて確かめる頁。 |
 | [前の版](https://mikotomiura.github.io/what-the-rule-leaves-open/alt/flow.html) | 点の数が 2 倍ずつ増える 10 本の帯から始まる。 |
 
@@ -30,7 +30,7 @@
 
 ## 作り方
 
-主題、言葉、見て聞いて残すものを決めることは三浦が行った。コード、音の合成、英訳は、三浦の指示のもとで生成 AI（Claude）が書き、コードの確認には Codex も使った。規則は Yuusuke Harada による（[10.21203/rs.3.rs-8696852/v1](https://doi.org/10.21203/rs.3.rs-8696852/v1)）。その数学は [10.5281/zenodo.23760676](https://doi.org/10.5281/zenodo.23760676) で調べた。
+主題、言葉、見て聞いて残すものを決めることは三浦が行った。コード、音の合成、英訳は、三浦の指示のもとで生成 AI（Claude）が書いた。場面の形の提案、値の計算、図も Claude による。コードの確認には Codex も使った。規則は Yuusuke Harada による（[10.21203/rs.3.rs-8696852/v1](https://doi.org/10.21203/rs.3.rs-8696852/v1)）。その数学は [10.5281/zenodo.23760676](https://doi.org/10.5281/zenodo.23760676) で調べた。
 
 ## 利用条件
 

@@ -15,12 +15,12 @@ authors:
     given-names: Yuusuke
     affiliation: "Graduate School of Humanities and Social Sciences, Hiroshima University, Japan"
     orcid: "https://orcid.org/0009-0006-7252-5115"
-doi: 10.5281/zenodo.25620783
+doi: 10.5281/zenodo.25621828
 repository-code: "https://github.com/mikotomiura/what-the-rule-leaves-open"
 url: "https://mikotomiura.github.io/what-the-rule-leaves-open/"
 license:
   - MIT
   - CC-BY-4.0
-version: 1.0.0
+version: 1.1.0
 date-released: 2026-12-25
 keywords: [generative art, sonification, relief, procedural form, browser-based art]
