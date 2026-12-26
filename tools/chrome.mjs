@@ -12,5 +12,5 @@ export async function open(args=[]){const D=mkdtempSync(join(tmpdir(),"atact-"))
   const bytes=async x=>{const n=await js(`(async()=>(window.__b=${x}).length)()`),L=[];for(let i=0;i<n;i+=3e6)L.push(Buffer.from(await js(`(()=>{const b=window.__b.subarray(${i},${i+3e6});let s="";for(let j=0;j<b.length;j+=8192)s+=String.fromCharCode(...b.subarray(j,j+8192));return btoa(s)})()`),"base64"));return Buffer.concat(L)};
   return{send,js,on,errors,bytes,close:()=>new Promise(r=>{p.on("exit",r);p.kill()})}}
 export function wav(pcm,rate=48000,ch=2){const h=Buffer.alloc(44),n=pcm.length;h.write("RIFF",0);h.writeUInt32LE(36+n,4);h.write("WAVEfmt ",8);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(ch,22);h.writeUInt32LE(rate,24);h.writeUInt32LE(rate*ch*2,28);h.writeUInt16LE(ch*2,32);h.writeUInt16LE(16,34);h.write("data",36);h.writeUInt32LE(n,40);return Buffer.concat([h,pcm])}
-/* 版の名前から頁の場所へ */
-export const pageOf=n=>new URL({abyss:"../index.html",flow:"../alt/flow.html"}[n]??(()=>{throw Error("版の名前は abyss か flow: "+n)})(),import.meta.url).href;
+/* 版の名前から頁の場所へ。.html で終わる場所を渡すと、その頁（前の版と比べるとき） */
+export const pageOf=n=>n.endsWith(".html")?new URL(n,"file://"+process.cwd()+"/").href:new URL({abyss:"../index.html",flow:"../alt/flow.html"}[n]??(()=>{throw Error("版の名前は abyss か flow: "+n)})(),import.meta.url).href;

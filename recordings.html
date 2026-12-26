@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What the Rule Leaves Open: recordings and audio examples</title>
+<title>Brink: recordings and audio examples</title>
 <!-- 言葉は ?lang=ja か ?lang=en で選ぶ。なければブラウザの言語。スクリプトが動かないときは英語 -->
 <script>const Q=new URLSearchParams(location.search).get("lang");document.documentElement.lang=["ja","en"].includes(Q)?Q:(navigator.language||"").startsWith("ja")?"ja":"en"</script>
 <style>body{margin:0 auto;max-width:760px;padding:40px 20px 80px;font:16px/1.6 Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;color:#1c2b36;background:#eef2f1}html[lang=ja] body{line-height:1.9}html[lang=en] body [lang=ja]:not(button),html[lang=ja] body [lang=en]:not(button){display:none}h1{font-size:26px;line-height:1.35;margin-right:90px}h2{font-size:19px;margin-top:44px}video{width:100%;background:#d6dddb}audio{width:100%;height:36px}dt{margin-top:18px}dd{margin:4px 0 0}a{color:#a23a45}blockquote{margin:28px 0;padding-left:20px;border-left:2px solid #a23a45}#lang{float:right;font:inherit;font-size:14px;color:inherit;background:none;border:1px solid #8a979c;border-radius:4px;padding:4px 12px;cursor:pointer}</style>
 <button id="lang" type="button" hidden></button>
-<h1 lang="en">What the Rule Leaves Open</h1>
-<h1 lang="ja">規則が決めないこと</h1>
+<h1 lang="en">Brink</h1>
+<h1 lang="ja">ふち</h1>
 <p lang="en">Mikoto Miura, 2026. A two-minute browser piece in which a line crosses a relief and the cut beneath it sounds. <a href="./">Open the piece</a> (sound starts after the first touch). The test page used while making it: <a href="workbench.html?lang=en">open the workbench</a>.</p>
 <p lang="ja">三浦尊統、2026 年。線が起伏を渡り、その切り口が鳴る。ブラウザで動く 2 分の作品。<a href="./">作品を開く</a>（音は一度触れると出る）。作るときに使った試しの頁は、<a href="workbench.html?lang=ja">操作盤を開く</a>。</p>
 <blockquote lang="en">An abyss lying in the depths of the heart, and a fierce impulse with nowhere to go. The moment they are brought out into the world, they are mercilessly pared away by the outline called reality. I must grind my own body to powder to round off their sharpness, and force them into a shape this world can receive.</blockquote>
@@ -31,7 +31,7 @@
 <dt><span lang="en">6. Shallow surface, stretched to its own full depth</span><span lang="ja">6. 浅い面、1 枚ごとに最大の深さまで伸ばしたもの</span></dt><dd><audio controls preload="none" src="media/audio/audio6-shallow-per-image-scale.wav"></audio></dd>
 </dl>
 <script>
-const B=document.getElementById("lang"),TITLE={en:"What the Rule Leaves Open: recordings and audio examples",ja:"規則が決めないこと: 録画と音の例"};
+const B=document.getElementById("lang"),TITLE={en:"Brink: recordings and audio examples",ja:"ふち: 録画と音の例"};
 const show=l=>{document.documentElement.lang=l;document.title=TITLE[l];B.textContent=l==="ja"?"English":"日本語";B.lang=l==="ja"?"en":"ja"};
 show(document.documentElement.lang);B.hidden=false;
 B.onclick=()=>{const l=document.documentElement.lang==="ja"?"en":"ja";show(l);try{history.replaceState(null,"","?lang="+l)}catch{}};

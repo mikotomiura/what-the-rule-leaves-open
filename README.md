@@ -1,4 +1,4 @@
-<h1 align="center">What the Rule Leaves Open</h1>
+<h1 align="center">Brink</h1>
 
 <p align="center">A two-minute browser piece in which a line crosses a relief and the cut beneath it sounds.<br>Mikoto Miura, 2026. After a rule by Yuusuke Harada.</p>
 
@@ -7,7 +7,7 @@
   <a href="https://mikotomiura.github.io/what-the-rule-leaves-open/recordings.html"><img alt="Recordings and audio" src="https://img.shields.io/badge/recordings-and%20audio-2b4c86"></a>
   <a href="LICENSE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-2f6f9f"></a>
   <a href="LICENSE-art"><img alt="Piece, images and sound: CC BY 4.0" src="https://img.shields.io/badge/piece%2C%20images%20%26%20sound-CC%20BY%204.0-d66e28"></a>
-  <a href="https://doi.org/10.5281/zenodo.25621828"><img alt="DOI 10.5281/zenodo.25621828" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25621828-1682d4"></a>
+  <a href="https://doi.org/10.5281/zenodo.25656289"><img alt="DOI 10.5281/zenodo.25656289" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25656289-1682d4"></a>
 </p>
 
 <p align="center"><b>English</b> | <a href="README.ja.md">日本語</a></p>
@@ -57,6 +57,10 @@ The rule turns two coordinates of feeling, valence and arousal, into a relief. I
 | Fall of the wind when the relief is pressed down (16.5, 1.6 and 4.4 dB) | `records/levelling/result.txt`, made by `run.mjs` beside it |
 
 Comments in the code are in Japanese.
+
+## Versions
+
+1.2.0 gives the piece its own title, *Brink* (Japanese: *ふち*, *fuchi*), and makes its motion smoother and its picture finer. Left to run by itself, it sounds the same as before. Versions 1.0.0 and 1.1.0 were released under the title *What the Rule Leaves Open*, which stays in the address of this repository and in the title of the report.
 
 ## How it was made
 

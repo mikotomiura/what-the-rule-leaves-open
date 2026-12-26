@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>規則が決めないこと</title>
+<title>ふち | Brink</title>
 <style>html,body{margin:0;height:100%;background:#d5dcdb;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}</style></head><body><canvas aria-label="起伏の切り口が鳴り、通った所に形が生まれる。触れると形と音が応える。" tabindex="0"></canvas>
 <script>
 "use strict";
@@ -112,7 +112,7 @@ function ground(ctx,seed){const{rate,n}=GROUND,B=ctx.createBuffer(2,n,rate),r=di
 /* 地鳴りの i 番目の一切れ。隣と同じ音の続きなので、和が 1 になる窓で重ねる */
 function under(ctx,out,B,i,step,t,gain){const o=ctx.createBufferSource(),g=ctx.createGain();o.buffer=B;o.loop=true;g.gain.value=0;g.gain.setValueCurveAtTime(Float32Array.from(VEIL,v=>gain*v*v),t,2*step);o.connect(g).connect(out);o.start(t,(i*step)%B.duration);o.stop(t+2*step+.02)}
 /* 立ち上がって消える雑音（岩、砂、触れた音）。rise が短くても、弾いた弦のようには聞こえないよう、音程の線を持たせない */
-function gust(ctx,out,B,{t,gain=1,rise=.02,decay=1,pan=0}){const o=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();o.buffer=B;o.loop=true;p.pan.value=pan;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+rise);g.gain.setTargetAtTime(0,t+rise,decay/4);o.connect(g).connect(p).connect(out);o.start(t);o.stop(t+rise+decay*1.6)}
+function gust(ctx,out,B,{t=ctx.currentTime+.01,gain=1,rise=.02,decay=1,pan=0}){const o=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();o.buffer=B;o.loop=true;p.pan.value=pan;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+rise);g.gain.setTargetAtTime(0,t+rise,decay/4);o.connect(g).connect(p).connect(out);o.start(t);o.stop(t+rise+decay*1.6)}
 
 /* 作品の流れと、鳴らす順。時刻 t（秒）だけで決まるので、頁でも書き出しでも同じになる。
    版は 2 つ。flow = 細かくなる → 丸まる → 深淵、abyss = 深淵だけ */
@@ -171,6 +171,9 @@ function grain(ctx,room,i,s,y,when){const r=dice(1000+i),show=Math.min(1,(s.zc+1
   /* 砂: 丸まっていく間だけ流れる */
   const dust=Math.max(s.m<1?key(s.e/EPS,[0,0],[.4,1],[1,0])*(1-s.m):0,s.m*key(s.a[1],[0,0],[.3,1],[1,0])*(1-s.a[2]))*show;
   if(dust>.02)gust(ctx,room,cloud(ctx,{bands:[{f:2600+900*r(),w:.9,gain:.026},{f:5200,w:.8,gain:.013}]},9500+i),{t:when+.3*r(),gain:dust*(.5+r()),rise:.25,decay:.9,pan:1.4*r()-.7})}
+/* 触れた音: 手の下から風が起こる。谷の底ほど低く長い。n: 何回目に触れたか */
+function reply(ctx,room,x,y,z,s,f,n){const H=s.m<.5?hillCut(y,s.e):deepCut(y,s.a),e=1/Math.max(.02,felt(H)),low=Math.max(0,Math.min(1,(.3-z)/1.1)),up=s.m<.5?1:2.5;
+  gust(ctx,room,cloud(ctx,{layers:[{H,ratio:up,fc:700-450*low,slope:1.5,width:.05,gain:.055*e}],bands:[{f:150-90*low,w:.8,gain:.05+.10*low},{f:900-500*low,w:1,gain:.02}]},n*31+5),{gain:f,rise:.07+.08*low,decay:2+3*low,pan:x*.7})}
 /* 出口: 響きは room の中。大きすぎる所だけを抑える */
 function guard(ctx,out){const v=ctx.createGain();v.gain.value=.45;const c=ctx.createDynamicsCompressor();c.threshold.value=-7;c.ratio.value=6;c.knee.value=6;c.attack.value=.004;c.release.value=.3;v.connect(c).connect(out);return v}
 /* 作品の音を通しで書き出す。15 秒ずつ同時に作って足し合わせ、響きを付けてから、出口を通す */
@@ -182,12 +185,14 @@ async function whole(name,PART=15,TAIL=7){const S=SHOW[name],n=RATE*S.end,sum=[n
   for(const add of await Promise.all(jobs))add();const ctx=new OfflineAudioContext(2,n,RATE),B=ctx.createBuffer(2,n,RATE),o=ctx.createBufferSource(),g=ctx.createGain();sum.forEach((d,c)=>B.getChannelData(c).set(reverb(d,IR[c])));o.buffer=B;
   g.gain.setValueAtTime(1,S.end-3);g.gain.linearRampToValueAtTime(0,S.end);o.connect(g).connect(guard(ctx,ctx.destination));o.start();return ctx.startRendering()}
 
+/*END*/
+const SRC=document.currentScript.text.split("/*"+"END*/")[0];
 const NAME="flow",SH=SHOW[NAME];
-const cv=document.querySelector("canvas"),gl=cv.getContext("webgl2",{antialias:true,alpha:false,preserveDrawingBuffer:true}),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const FLOOR=-.92,P=42000,TOUCH=3;
-/* 触れた所: [x, y, 触れてからの秒数, 強さ] */
-const taps=Array.from({length:TOUCH},()=>[0,0,99,0]);
-const HEAD=`uniform float a[3],g,mo,ep,zc;uniform vec4 px,py,tp[${TOUCH}];const float PI2=6.283185307;
+const HOLD=location.hash==="#hold",cv=document.querySelector("canvas"),gl=cv.getContext("webgl2",{antialias:true,alpha:false,preserveDrawingBuffer:HOLD}),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const FLOOR=-.92,P=42000,G=128;
+/* 面は 1 枚の膜としてつながっている。膜の高さ skin と速さ sv を G×G の点で計算し、押した力は面全体へ伝わって、端で返り、ゆっくり静まる */
+const skin=new Float32Array(G*G),sv=new Float32Array(G*G);let stir=0;
+const HEAD=`uniform float a[3],g,mo,ep,zc;uniform vec4 px,py;uniform highp sampler2D wm;uniform float stir;const float PI2=6.283185307;
 float tw(float u,float e){return abs(u)<1e-5?0.:u*pow(u*u+e*e,(1./g-1.)/2.)/pow(1.+e*e,(1./g-1.)/2.);}
 float sq(){return mix(1.,${LOW},mo*max(0.,2.*a[2]-1.));}
 float hp(vec2 q){return ${LIFT}*tw(sin(PI2*fract(${R0.f.toFixed(1)}*q.x))*sin(PI2*fract(${R0.f.toFixed(1)}*q.y)),ep);}
@@ -197,27 +202,31 @@ float rift(vec2 p,out float k,out float raw){float x=p.x,t=abs(p.y-.02+.13*sin(2
 float v=0.,m=1.,f=2.2;for(int i=0;i<4;i++){v+=m*(i>0?1.-.92*k:1.)*sin(PI2*(f*x+px[i]))*sin(PI2*(f*p.y+py[i]));m*=.5;f*=2.;}v/=1.35;
 float z=(d-.03)/.15,amp=(.13+.36*exp(-z*z))*(1.-.55*k)*(1.-.72*kp),hole=t<w?-.86*pow(1.-(t/w)*(t/w),1./g):0.;
 raw=hole+amp*tw(v,1.1*k);return max(-.88,min(raw,mix(1.,${TOP},a[0])))*sq();}
-/* 触れた所から広がる波 */
-float wave(vec2 p){float s=0.;for(int i=0;i<${TOUCH};i++){if(tp[i].w<=0.)continue;float r=distance(p,tp[i].xy),t=tp[i].z;s+=tp[i].w*exp(-1.3*t)*(-.16*exp(-r*r*90./(1.+3.*t))+.055*sin(26.*(r-.42*t))*exp(-pow((r-.42*t)/.16,2.)));}return s;}
+/* 膜の高さ。点の間は 3 次でつなぐ（傾きまで続くので、影に点の跡が出ない） */
+vec4 cub(float f){float g=1.-f;return vec4(g*g*g,4.-6.*f*f+3.*f*f*f,4.-6.*g*g+3.*g*g*g,f*f*f)/6.;}
+float wave(vec2 p){if(stir<.5)return 0.;vec2 x=(p+1.)*${(G/2).toFixed(1)}-.5,i=floor(x);vec4 a=cub(x.x-i.x),b=cub(x.y-i.y);float s=0.;for(int m=0;m<4;m++)for(int n=0;n<4;n++)s+=a[n]*b[m]*texelFetch(wm,clamp(ivec2(i)+ivec2(n,m)-1,ivec2(0),ivec2(${G-1})),0).r;return s;}
 float H(vec2 p,out float k,out float raw){k=0.;raw=0.;float h=0.;if(mo<1.)h=(1.-mo)*hill(p);if(mo>0.)h+=mo*rift(p,k,raw);k*=mo;return max(${FLOOR+.03},h+wave(p));}
 `;
 function prog(v,f){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(t);gl.shaderSource(h,"#version 300 es\nprecision highp float;\n"+HEAD+s);gl.compileShader(h);
   if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);p.u={};return p}
-/* 高さを先に 1 枚の表（hm）に描いておき、網の頂点・傾き・影はそこから読む。画素ごとに何十回も計算しないため */
-gl.getExtension("EXT_color_buffer_float");const FINE=!!gl.getExtension("OES_texture_float_linear"),HM=location.hash==="#hold"?2048:1024,tex=gl.createTexture(),fbo=gl.createFramebuffer();
-gl.bindTexture(gl.TEXTURE_2D,tex);gl.texStorage2D(gl.TEXTURE_2D,1,FINE?gl.R32F:gl.R16F,HM,HM);for(const k of["MIN_FILTER","MAG_FILTER"])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+k],gl.LINEAR);for(const k of["WRAP_S","WRAP_T"])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+k],gl.CLAMP_TO_EDGE);
-gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-const map=prog(`out vec2 v;void main(){v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(v,0.,1.);}`,`in vec2 v;out vec4 o;void main(){float k,r;o=vec4(H(v*${(HM/(HM-1)).toFixed(8)},k,r));}`);
-const SEE=`uniform highp sampler2D hm;float L(vec2 p){return textureLod(hm,(p*${((HM-1)/HM).toFixed(8)}+1.)*.5,0.).r;}`;
+/* 画素ごとに何十回も計算しないため、先に表へ描いておく。hm: 高さ、km: 丸めの強さと、削ぐ前の高さ、sm: 影（半分の細かさ）。網の頂点・傾き・色はそこから読む */
+gl.getExtension("EXT_color_buffer_half_float");const FINE=!!gl.getExtension("EXT_color_buffer_float")&&!!gl.getExtension("OES_texture_float_linear"),fbo=gl.createFramebuffer(),sbo=gl.createFramebuffer(),tex=[];let HM=0,drawn="";
+function tables(n){if(n===HM)return;HM=n;drawn="";[[FINE?gl.R32F:gl.R16F,n,fbo,0],[gl.RG16F,n,fbo,1],[gl.R8,n/2,sbo,0]].forEach(([f,m,b,at],i)=>{gl.deleteTexture(tex[i]??null);tex[i]=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texStorage2D(gl.TEXTURE_2D,1,f,m,m);
+  for(const k of["MIN_FILTER","MAG_FILTER"])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+k],gl.LINEAR);for(const k of["WRAP_S","WRAP_T"])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+k],gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+at,gl.TEXTURE_2D,tex[i],0)});
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+const FULL=`out vec2 v;void main(){v=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(v,0.,1.);}`;
+const map=prog(FULL,`uniform float nn;in vec2 v;layout(location=0)out float o;layout(location=1)out vec2 e;void main(){float k,r;o=H(v*nn/(nn-1.),k,r);e=vec2(k,r);}`);
+const SEE=`uniform highp sampler2D hm,km,sm;vec2 uv(highp sampler2D s,vec2 p){float n=float(textureSize(s,0).x);return(p*(n-1.)/n+1.)*.5;}float L(vec2 p){return textureLod(hm,uv(hm,p),0.).r;}const vec3 LI=normalize(vec3(-.60,.62,-.34));`;
+const shade=prog(FULL,SEE+`uniform float nn;in vec2 v;out vec4 o;void main(){vec2 p=v*nn/(nn-1.);float sh=1.,h=L(p);for(int i=1;i<=34;i++){float t=.006+float(i)*.022;vec2 b=p+LI.xz*t;if(abs(b.x)>1.||abs(b.y)>1.||LI.y*t>1.1)break;sh=min(sh,1.-smoothstep(0.,.03,L(b)-h-LI.y*t));}o=vec4(sh);}`);
 /* 面。線より手前はまだ無い */
-const face=prog(SEE+`in vec2 q;uniform mat4 M;uniform float n;out vec2 v;void main(){v=q/n*2.-1.;v.y=min(v.y,zc);gl_Position=M*vec4(v.x,L(v),v.y,1.);}`,
-SEE+`in vec2 v;out vec4 o;const vec3 LI=normalize(vec3(-.60,.62,-.34));
-void main(){float k,raw,s=.002,h=H(v,k,raw);vec3 m=normalize(vec3(L(v-vec2(s,0))-L(v+vec2(s,0)),2.*s,L(v-vec2(0,s))-L(v+vec2(0,s))));
-float sh=1.;for(int i=1;i<=34;i++){float t=.006+float(i)*.022;vec2 b=v+LI.xz*t;if(abs(b.x)>1.||abs(b.y)>1.||LI.y*t>1.1)break;sh=min(sh,1.-smoothstep(0.,.03,L(b)-h-LI.y*t));}
+const face=prog(SEE+`in vec2 q;uniform mat4 M;uniform float n;out vec2 v;out float vh;void main(){v=q/n*2.-1.;v.y=min(v.y,zc);vh=L(v);gl_Position=M*vec4(v.x,vh,v.y,1.);}`,
+SEE+`in vec2 v;in float vh;out vec4 o;
+void main(){vec2 e=textureLod(km,uv(km,v),0.).rg;float k=e.x,raw=e.y,s=.002,h=L(v),sh=textureLod(sm,uv(sm,v),0.).r;vec3 m=normalize(vec3(L(v-vec2(s,0))-L(v+vec2(s,0)),2.*s,L(v-vec2(0,s))-L(v+vec2(0,s))));
 float d=max(0.,dot(m,LI))*mix(.14,1.,sh),deep=mo*(1.-smoothstep(-.62,-.03,h/sq()))+(1.-mo)*.55*(1.-smoothstep(-.26,.05,h)),kk=max(k,(1.-mo)*.55*ep/${EPS});
 vec3 lit=mix(vec3(.93,.95,.94),vec3(.90,.75,.47),kk*.92),dark=mix(vec3(.13,.21,.29),vec3(.33,.21,.09),kk*.92),c=mix(dark,lit,clamp(.07+.95*d+.16*m.y,0.,1.));
 c=mix(c,mix(vec3(.075,.12,.165),vec3(.012,.022,.045),mo),deep);
-float over=raw-mix(1.,${TOP},a[0]),on=mo*min(1.,4.*a[0])*step(0.,over),ed=on*(1.-smoothstep(1.,2.2,over/max(fwidth(raw),1e-5)));c=mix(c,vec3(.975,.98,.97)*mix(.72,1.,sh),on);c=mix(c,vec3(.11,.17,.21),ed);
+float over=raw-mix(1.,${TOP},a[0]),on=mo*min(1.,4.*a[0])*step(0.,over);/* 崖に張った網の上まで白が垂れて、くしの歯のようになるのを止める */float fall=.012-(h-vh);on*=step(0.,fall);float ed=on*(1.-smoothstep(1.,2.2,min(over/max(fwidth(raw),1e-5),fall/max(fwidth(h-vh),1e-5))));c=mix(c,vec3(.975,.98,.97)*mix(.72,1.,sh),on);c=mix(c,vec3(.11,.17,.21),ed);
 o=vec4(c,1.);}`);
 /* 塊の側面と、その縁。手前の側面が切り口になる */
 const side=prog(`uniform mat4 M;uniform float ln;void main(){float t=floor(float(gl_VertexID)/2.)/800.,b=mod(float(gl_VertexID),2.),k,r;float s=floor(min(t,3.9999)),f=(t-s)*2.-1.,w=1.+.002*ln;
@@ -232,6 +241,7 @@ float n=exp(-pow((p.y-min(yl,zc))/.10,2.)),kk=max(k,(1.-mo)*.8*ep/${EPS}),up=mix
 h+=mix(up*mix(1.,.5,1.-kk),up+.22*s.z*s.z,n);gl_Position=M*vec4(p.x,h,p.y,1.);gl_PointSize=z/gl_Position.w*mix(1.,.8,air);
 c=vec4(mix(mix(vec3(.11,.17,.21),vec3(.86,.45,.30),n*.7),air>.5?vec3(.72,.52,.22):vec3(.80,.62,.32),kk),.85*on*max(kk*(air>.5?1.:.8),n*.8));}`,
 `in vec4 c;out vec4 o;void main(){float r=length(gl_PointCoord-.5);if(r>.5||c.a<.01)discard;o=vec4(c.rgb,c.a*smoothstep(.5,.25,r));}`);
+const wtex=gl.createTexture();gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,wtex);gl.texStorage2D(gl.TEXTURE_2D,1,gl.R32F,G,G);for(const k of["MIN_FILTER","MAG_FILTER"])gl.texParameteri(gl.TEXTURE_2D,gl["TEXTURE_"+k],gl.NEAREST);
 const U=(p,n)=>p.u[n]??=gl.getUniformLocation(p,n),buf=(d,t=gl.ARRAY_BUFFER)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,d,gl.STATIC_DRAW);return b};
 const N=720,V=new Float32Array((N+1)**2*2),IX=new Uint32Array(N*N*6);{let k=0;for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){V[k++]=i;V[k++]=j}k=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+N+1;IX[k++]=a;IX[k++]=b;IX[k++]=a+1;IX[k++]=a+1;IX[k++]=b;IX[k++]=b+1}}
 const bq=buf(V),bi=buf(IX,gl.ELEMENT_ARRAY_BUFFER),rnd=dice(20261223),bs=buf(new Float32Array(P*5).map(rnd));
@@ -240,59 +250,104 @@ function matrix([a,b,d,sh]){const w=innerWidth/innerHeight,F=1/Math.tan(.36),z=1
   return mul(new Float32Array([F*z/w,0,0,0,0,F*z,0,0,0,.03,-1.002,-1,0,0,-.2002,0]),new Float32Array([ca,sb*sa,cb*sa,0,0,cb,-sb,0,-sa,sb*ca,cb*ca,0,0,sh,-d,1]))}
 let M;
 function draw(t,s,y,turn,dpr){const W=innerWidth*dpr|0,Hh=innerHeight*dpr|0;if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh}
-  gl.viewport(0,0,W,Hh);gl.clearColor(.835,.863,.859,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.enable(gl.DEPTH_TEST);
+  gl.viewport(0,0,W,Hh);gl.clearColor(.835,.863,.859,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   const c=[...s.cam];c[0]+=turn[0];c[1]=Math.max(.1,Math.min(1.45,c[1]+turn[1]));M=mul(matrix(c),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,.42*(1-s.zc),1]));if(s.zc<=-.999)return;
-  const set=(p,o)=>{gl.useProgram(p);gl.uniformMatrix4fv(U(p,"M"),false,M);gl.uniform1fv(U(p,"a[0]"),s.a);for(const[k,v]of Object.entries({g:R0.g,mo:s.m,ep:Math.max(1e-6,s.e),zc:s.zc,...o}))gl.uniform1f(U(p,k),v);gl.uniform4f(U(p,"px"),...PX);gl.uniform4f(U(p,"py"),...PY);gl.uniform4fv(U(p,"tp[0]"),taps.flat())};
+  const set=(p,o)=>{gl.useProgram(p);gl.uniformMatrix4fv(U(p,"M"),false,M);gl.uniform1fv(U(p,"a[0]"),s.a);for(const[k,v]of Object.entries({g:R0.g,mo:s.m,ep:Math.max(1e-6,s.e),zc:s.zc,...o}))gl.uniform1f(U(p,k),v);gl.uniform4f(U(p,"px"),...PX);gl.uniform4f(U(p,"py"),...PY);gl.uniform1f(U(p,"stir"),stir?1:0);["hm","km","sm","wm"].forEach((k,i)=>gl.uniform1i(U(p,k),i))};
   const at=(p,n,b,z,st,of)=>{const l=gl.getAttribLocation(p,n);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,z,gl.FLOAT,false,st,of)},off=()=>{for(let i=0;i<4;i++)gl.disableVertexAttribArray(i)};
-  off();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,HM,HM);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);set(map,{});gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,Hh);gl.enable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
+  /* 表は、形が変わったときだけ描き直す */
+  const now=JSON.stringify([s.a,s.m,s.e,stir]);if(now!==drawn&&stir){gl.activeTexture(gl.TEXTURE3);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,G,G,gl.RED,gl.FLOAT,skin)}
+  off();gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);if(now!==drawn){drawn=now;for(const[p,b,n]of[[map,fbo,HM],[shade,sbo,HM/2]]){gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.viewport(0,0,n,n);set(p,{nn:n});gl.drawArrays(gl.TRIANGLES,0,3)}gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,Hh)}
+  /* 面と側面は透けないので、色を混ぜない。混ぜる設定のままだと、隠れて見えない所まで色を計算する */
+  gl.enable(gl.DEPTH_TEST);
   off();for(const l of[0,1]){set(side,{ln:l});gl.drawArrays(gl.TRIANGLE_STRIP,0,6402)}
   set(face,{n:N});at(face,"q",bq,2,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.drawElements(gl.TRIANGLES,IX.length,gl.UNSIGNED_INT,0);
-  off();const show=Math.min(1,(s.zc+1)*12);/* 山の陰に入った所は、うっすら透かす */
+  off();gl.enable(gl.BLEND);const show=Math.min(1,(s.zc+1)*12);/* 山の陰に入った所は、うっすら透かす */
   gl.disable(gl.DEPTH_TEST);set(red,{yl:y,th:.016,al:.22*show});gl.drawArrays(gl.TRIANGLE_STRIP,0,4002);gl.enable(gl.DEPTH_TEST);gl.uniform1f(U(red,"th"),.026);gl.uniform1f(U(red,"al"),show);gl.drawArrays(gl.TRIANGLE_STRIP,0,4002);
   off();gl.depthMask(false);set(dust,{T:t,yl:y,z:13*dpr*innerHeight/900});at(dust,"s",bs,4,20,0);at(dust,"s4",bs,1,20,16);gl.drawArrays(gl.POINTS,0,P);gl.depthMask(true)}
 /* ---- 触れる ---- */
-let clock=0,held=0,hy=0,mix=0,drag=null,turn=[0,0],idle=0,last=null;
-/* 触れた所の波。GLSL の wave() と同じ式 */
-const wave=(x,y)=>taps.reduce((v,[a,b,t,w])=>{if(w<=0)return v;const r=Math.hypot(x-a,y-b);return v+w*Math.exp(-1.3*t)*(-.16*Math.exp(-r*r*90/(1+3*t))+.055*Math.sin(26*(r-.42*t))*Math.exp(-(((r-.42*t)/.16)**2)))},0);
+let clock=0,held=0,hy=0,drag=null,idle=0,last=null;
+/* 膜の高さ。GLSL の wave() と同じ式 */
+const cub=f=>{const g=1-f;return[g*g*g/6,(4-6*f*f+3*f*f*f)/6,(4-6*g*g+3*g*g*g)/6,f*f*f/6]},wave=(x,y)=>{if(!stir)return 0;const X=(x+1)*G/2-.5,Y=(y+1)*G/2-.5,i=Math.floor(X),j=Math.floor(Y),a=cub(X-i),b=cub(Y-j),q=v=>Math.max(0,Math.min(G-1,v));let s=0;for(let m=0;m<4;m++)for(let n=0;n<4;n++)s+=a[n]*b[m]*skin[q(j+m-1)*G+q(i+n-1)];return s};
+/* 指。離しても、すぐには消えずに力が抜ける */
+const press={x:0,y:0,on:0,force:0,left:0};
+/* 膜を h 秒だけ進める。隣と引き合い（C が伝わる速さ）、元の高さへ戻ろうとし、少しずつ静まる。line: 線の場所、pull: 触れて線が動く速さ。線が動くと面も一緒に引かれる */
+const C=.75,near=new Float32Array(G),far=new Float32Array(G);
+function ripple(h,line,pull){const c=(C*G/2)**2,f=press.force;let top=0;
+  for(let i=0;i<G;i++){const v=(i+.5)/G*2-1;near[i]=Math.exp(-90*(v-press.x)**2);far[i]=v}
+  for(let j=0;j<G;j++){const y=far[j],gy=f>.001?f*Math.exp(-90*(y-press.y)**2):0,w=-.9*pull*Math.exp(-(((y-line)/.09)**2)),o=j*G,u=j?o-G:o,d=j<G-1?o+G:o;
+    for(let i=0;i<G;i++){const z=skin[o+i],n=skin[u+i]+skin[d+i]+skin[o+(i?i-1:0)]+skin[o+(i<G-1?i+1:i)]-4*z,g=gy*near[i];sv[o+i]+=h*(c*n-7*z-(1.5+40*g)*sv[o+i]+900*g*(-.17-z)+w)}}
+  for(let k=0;k<G*G;k++){const z=skin[k]+=h*sv[k],m=Math.abs(z)+.1*Math.abs(sv[k]);if(m>top)top=m}return top}
 /* 画面の点から面の上の点を探す（手前から奥へ進む） */
-function pick(cx,cy,s){const X=cx/innerWidth*2-1,Y=1-cy/innerHeight*2,inv=(z=>{ /* M の逆を解く: 視線の 2 点 */
+function pick(cx,cy,s,deep=false){const X=cx/innerWidth*2-1,Y=1-cy/innerHeight*2,inv=(z=>{ /* M の逆を解く: 視線の 2 点 */
     const A=[[M[0]-X*M[3],M[4]-X*M[7],M[8]-X*M[11],X*M[15]-M[12]],[M[1]-Y*M[3],M[5]-Y*M[7],M[9]-Y*M[11],Y*M[15]-M[13]]];/* 高さ z を決めて x, y を解く */
     const[a,b]=A,p=a[3]-a[1]*z,q=b[3]-b[1]*z,D=a[0]*b[2]-a[2]*b[0];return[(p*b[2]-a[2]*q)/D,(a[0]*q-p*b[0])/D]});
-  for(let i=0;i<=240;i++){const z=1.05-i*(2/240),[x,y]=inv(z);if(Math.abs(x)<=1&&y>=-1&&y<=s.zc&&form(x,y,s)+wave(x,y)>=z)return[x,y,z]}return null}
-let tapN=0;
-function touch(x,y,z,s,f=1){const p=taps[tapN++%TOUCH];p[0]=x;p[1]=y;p[2]=0;p[3]=f;hy=y;held=6;if(!ac)return;const H=s.m<.5?hillCut(y,s.e):deepCut(y,s.a),e=1/Math.max(.02,felt(H)),low=Math.max(0,Math.min(1,(.3-z)/1.1)),up=s.m<.5?1:2.5;
-  /* 触れた音: 手の下から風が起こる。谷の底ほど低く長い */
-  gust(ac,room,cloud(ac,{layers:[{H,ratio:up,fc:700-450*low,slope:1.5,width:.05,gain:.055*e}],bands:[{f:150-90*low,w:.8,gain:.05+.10*low},{f:900-500*low,w:1,gain:.02}]},tapN*31+5),{t:ac.currentTime+.01,gain:f,rise:.07+.08*low,decay:2+3*low,pan:x*.7})}
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);wake();const s=SH.at(clock),p=M&&pick(e.clientX,e.clientY,s);drag={x:e.clientX,y:e.clientY,on:!!p,p,at:performance.now()};if(p)touch(...p,s)};
-cv.onpointermove=e=>{if(!drag)return;idle=0;if(!drag.on){turn[0]+=(e.clientX-drag.x)*.005;turn[1]=Math.max(-.8,Math.min(.8,turn[1]+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY;return}
-  const s=SH.at(clock),p=pick(e.clientX,e.clientY,s);if(!p)return;hy=p[1];held=6;const n=performance.now();if(Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])>.14&&n-drag.at>140){drag.p=p;drag.at=n;touch(...p,s,.55)}};
-cv.onpointerup=()=>{drag=null;wake()};cv.onpointercancel=()=>drag=null; /* 触る画面では、指を離したときに初めて音を出してよいことになる */
+  for(let i=0;i<=240;i++){const z=1.05-i*(2/240),[x,y]=inv(z);if(Math.abs(x)<=1&&y>=-1&&y<=s.zc&&form(x,y,s)+(deep?wave(x,y):0)>=z)return[x,y,z]}return null}
+/* ばね: 目標へ、速さを途切れさせずに寄る（行き過ぎない） */
+const spring=(p,to,w,dt)=>{const x=p[0]-to,e=Math.exp(-w*dt),k=(p[1]+w*x)*dt;p[1]=(p[1]-w*k)*e;p[0]=to+(x+k)*e;return p[0]};
+/* pull: 線が流れから外れた分。turn: 引いて変えた向き。lean: 触れた方へ、塊がわずかに傾く。どれも [値, 速さ] */
+const pull=[0,0],turn=[[0,0],[0,0]],lean=[[0,0],[0,0]],aim=[0,0];let grip=2,hits=0,spare=0;
+/* 音の線が触れた所へ寄る割合。音は先の時刻の分まで作るので、流れから外れた分ではなく割合で渡す。流れが動いても、触れた所の切り口が鳴る */
+const lead=[0,0],tone=[0,0];
+function touch(x,y,z,f=1,trail=0){hits++;if(ac&&(!trail||ac.state==="running"))ask(1,"reply",[x,y,z,SH.at(clock),f,hits])}/* 音がまだ眠っている間の、引いた跡の音は作らない。目覚めたときに一度に鳴るため */
+cv.onpointerdown=e=>{if(!e.isPrimary||e.button)return;cv.setPointerCapture(e.pointerId);const s=soft(clock),p=M&&pick(e.clientX,e.clientY,s,true);drag={x:e.clientX,y:e.clientY,on:!!p,p,at:performance.now()};if(p){drag.to=[e.clientX,e.clientY];hy=p[1];held=6;if(press.force<.05){press.x=p[0];press.y=p[1]}press.to=p;press.on=1;press.left=.12}wake();if(p)touch(...p)};
+/* 動きは 1 コマに 1 回だけ読む。指の下のへこみは毎コマ追い、新しい音は間を空ける */
+cv.onpointermove=e=>{if(!drag||!e.isPrimary)return;if(!e.buttons)return lift();idle=0;if(drag.on){drag.to=[e.clientX,e.clientY];drag.moved=true;return}
+  aim[0]+=(e.clientX-drag.x)*.005;aim[1]=Math.max(-.8,Math.min(.8,aim[1]+(e.clientY-drag.y)*.004));drag.x=e.clientX;drag.y=e.clientY};
+function follow(dt,s){if(drag?.on){const p=pick(...drag.to,s);held=6;if(p){press.to=p;hy=p[1];const n=performance.now();if(drag.moved&&Math.hypot(p[0]-drag.p[0],p[1]-drag.p[1])>.14&&n-drag.at>140){drag.p=p;drag.at=n;touch(...p,.55,1)}}drag.moved=false}
+  press.left-=dt;if(!drag?.on&&press.left<=0)press.on=0;
+  press.force+=(press.on-press.force)*(1-Math.exp(-dt*(press.on?22:9)));if(press.to){const k=1-Math.exp(-dt*26);press.x+=(press.to[0]-press.x)*k;press.y+=(press.to[1]-press.y)*k}
+  grip+=((held>0?16:1.8)-grip)*(1-Math.exp(-dt*(held>0?14:3)));spring(pull,held>0?Math.min(hy,s.zc)-s.y:0,grip,dt);spring(lead,held>0?1:0,grip,dt);if(lead[0]<.02){tone[0]=hy;tone[1]=0}else spring(tone,hy,grip,dt);
+  for(const i of[0,1]){spring(turn[i],aim[i],14,dt);spring(lean[i],press.on?[.07,.05][i]*[press.to[0],press.to[1]][i]:0,3.5,dt)}
+  /* 膜は決まった刻みで進める。画面の速さが変わっても同じ動きになる */
+  if(press.force>.002||Math.abs(pull[1])>.01||stir){let moved=false;spare=Math.min(.05,spare+dt);let top=1;while(spare>=1/120){moved=true;top=ripple(1/120,Math.min(s.y+pull[0],s.zc),pull[1]);spare-=1/120}if(moved)stir++;if(top<2e-4&&press.force<.002&&Math.abs(pull[1])<=.01){skin.fill(0);sv.fill(0);stir=0}}}
+const lift=()=>{if(drag?.moved)follow(0,soft(clock));drag=null}; /* 最後に動いた分を読んでから離す */
+cv.onpointerup=e=>{if(!e.isPrimary)return;lift();wake()};cv.onpointercancel=cv.onlostpointercapture=e=>{if(e.isPrimary)lift()}; /* 触る画面では、指を離したときに初めて音を出してよいことになる */
 cv.addEventListener("webglcontextlost",e=>e.preventDefault());cv.addEventListener("webglcontextrestored",()=>location.reload());
 addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==="f")document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();wake()});
 /* ---- 音。ブラウザの決まりで、最初に触れるまで音は出ない ---- */
+/* 画面の流れ。音の流れ（SH.at）は区切りごとに止まったり折れたりするので、前後をならして、角のない動きにする。向きは広く、形と線は狭くならす。音は元の流れのまま */
+const BLUR=Array.from({length:13},(_,i)=>{const u=(i-6)/7;return[u,(1+Math.cos(Math.PI*u))/14]});
+function soft(t){const o={zc:0,y:0,m:0,e:0,a:[0,0,0],cam:[0,0,0,0]};for(const[u,w]of BLUR){const s=SH.at(Math.max(0,Math.min(SH.end,t+u*1.1))),c=SH.at((t+u*4+SH.end)%SH.end).cam;for(const k of["zc","y","m","e"])o[k]+=w*s[k];s.a.forEach((v,i)=>o.a[i]+=w*v);c.forEach((v,i)=>o.cam[i]+=w*v)}for(const k of["zc","y"])o[k]=Math.max(-1,Math.min(1,o[k]));o.m=o.m>1-1e-9?1:o.m;return o}
 /* zero: 作品の始まりにあたる、音の時計の時刻。音が鳴っている間は、画面の時計をこちらに合わせる */
-let ac,room,out,made=-1,zero=null;
-function wake(){if(!ac){ac=new AudioContext({sampleRate:RATE});out=ac.createGain();out.gain.value=0;out.gain.setTargetAtTime(.9,ac.currentTime,.6);out.connect(ac.destination);room=space(ac,guard(ac,out))}if(ac.state==="suspended")ac.resume()}
-document.addEventListener("visibilitychange",()=>{last=null;if(ac)document.hidden?ac.suspend():ac.resume()});
+let ac,room,out,made=-1,zero=null,woke=false;
+/* 音の出口と響きの準備は 0.2 秒以上かかる。触れた瞬間に画面が止まらないよう、始まりの静かな間に済ませ、眠らせておく */
+function ready(){if(ac)return;ac=new AudioContext({sampleRate:RATE});ac.suspend();out=ac.createGain();out.gain.value=0;out.connect(ac.destination);room=space(ac,guard(ac,out))}
+function wake(){ready();if(!woke){woke=true;out.gain.setTargetAtTime(.9,ac.currentTime,.6)}if(ac.state!=="running")ac.resume()}
+document.addEventListener("visibilitychange",()=>{last=null;if(woke)document.hidden?ac.suspend():ac.resume()});
 /* いま鳴っている線の位置。触れるとそこへ寄り、しばらくして流れに戻る */
-const lineAt=s=>s.y+(Math.min(hy,s.zc)-s.y)*mix;
+const lineAt=s=>Math.max(-1,Math.min(s.y+pull[0],s.zc)),soundAt=s=>s.y+(Math.min(tone[0],s.zc)-s.y)*Math.max(0,Math.min(1,lead[0]));
+/* 音の計算は画面を止めないよう別のスレッドで行う（0: 流れの音、1: 触れた音）。鳴らし方の関数はそのまま使い、音を置く 4 つの関数だけを「何をいつ置くか」の書き付けに替えて、こちらで置く。別のスレッドが使えなければ、ここで計算する */
+const FN={drift,howl,under,gust},KEEP={};let crew=[],hall=null;
+function aside(){let id=0,ops;const X={createBuffer:(c,n,rate)=>{const ch=Array.from({length:c},()=>new Float32Array(n));return{id:id++,ch,rate,getChannelData:i=>ch[i]}}},
+  rec=name=>(c,o,B,...a)=>{ops.push({name,a,id:B.id,rate:B.rate,ch:B.ch,keep:Object.values(SHELF).includes(B)});B.ch=null};
+  drift=rec("drift");howl=rec("howl");under=rec("under");gust=rec("gust");
+  onmessage=({data:[kind,a,when]})=>{ops=[];if(kind==="tail"){const d=tail();return postMessage({hall:d},d.map(v=>v.buffer))}if(kind==="stock")return void stock(X,...a);(kind==="grain"?grain:reply)(X,0,...a);postMessage({ops,when},ops.flatMap(o=>o.ch?o.ch.map(v=>v.buffer):[]))}}
+function ask(k,kind,a,when){if(crew[k])crew[k].postMessage([kind,a,when]);else(kind==="grain"?grain:reply)(ac,room,...a)}
+function place({ops,when}){const late=when<ac.currentTime;for(const o of ops){let B;if(o.ch){B=ac.createBuffer(o.ch.length,o.ch[0].length,o.rate);o.ch.forEach((d,c)=>B.copyToChannel(d,c));if(o.keep)KEEP[o.id]=B}else B=KEEP[o.id];if(!late)FN[o.name](ac,room,B,...o.a)}}
+if(!HOLD)try{const url=URL.createObjectURL(new Blob([SRC,"\n("+aside+")()"],{type:"text/javascript"}));crew=[0,1].map(()=>{const w=new Worker(url);w.onmessage=({data:d})=>{if(d.hall){hall=d.hall;ready()}else place(d)};w.onerror=()=>{crew=[]};return w});crew[0].postMessage(["tail"]);{const t=tail;tail=()=>hall??t()}}catch{crew=[]}
 function feed(){if(zero===null)return;const now=ac.currentTime;
   /* 遅れて間に合わなかった雲は飛ばし、続きを決めた時刻に置く。1 秒先まで用意しておき、重いコマがあっても穴を空けない。1 コマに 1 つずつ作る */
-  while(zero+made*STEP<now+.005)made++;
-  if(zero+made*STEP<now+1){const i=made++;if((i+2)*STEP<SH.end){const s=SH.at((i+1)*STEP);grain(ac,room,i,s,lineAt(s),zero+i*STEP)}}}
-let quality=1,slow=0;
+  while(zero+made*STEP<now+.03)made++;
+  if(zero+made*STEP<now+1){const i=made++;if((i+2)*STEP<SH.end){const s=SH.at((i+1)*STEP);ask(0,"grain",[i,s,soundAt(s),zero+i*STEP],zero+i*STEP)}}}
+/* 描くのが間に合わない状態が続いたら 1 段ずつ粗くし、余裕が続けば戻す。[画の倍率, 表の細かさ]。4 段目からは、本当に遅いときだけ使う。
+   いちばん粗くしても速くならないときは、原因が別（省電力で画面が遅いなど）なので、細かい方へ戻してしばらく変えない */
+const GRADE=[[1,2048],[.9,2048],[.8,2048],[.8,1024],[.7,1024],[.6,1024],[.5,1024]];
+let grade=0,quality=1,pace=16.7,calm=0,over=0,rest=2,hope=8,base=0;
+function tune(dt){if(dt<=0)return;pace+=(Math.min(50,dt*1000)-pace)*.04;rest-=dt;calm=pace<17.3?calm+dt:0;over=pace>(grade<2?17.9:22)?over+dt:0;if(rest>0)return;
+  if(over>.6){if(!grade)base=pace;if(grade<GRADE.length-1){grade++;hope=Math.min(120,hope*1.5);rest=1.2}else if(pace>base*.9){grade=0;rest=120}over=0}
+  else if(calm>hope&&grade){grade--;calm=0;rest=1.2}
+  quality=GRADE[grade][0]}
+/* 画素の倍率は 2 まで。とても大きな画面では、全体の画素の数で抑える */
+const fine=()=>Math.min(2,devicePixelRatio||1,Math.sqrt(7e6/(innerWidth*innerHeight)))*quality;
 function frame(now){const dt=last===null?0:Math.min(.1,(now-last)/1000);last=now;clock+=dt;
-  if(ac&&ac.state==="running"){if(zero===null){zero=ac.currentTime-clock;made=Math.ceil(clock/STEP)}const off=ac.currentTime-zero-clock;clock+=Math.abs(off)>.12?off:off*.1}
+  if(woke&&ac.state==="running"){if(zero===null){zero=ac.currentTime-clock;made=Math.ceil(clock/STEP)}const off=ac.currentTime-zero-clock;clock+=Math.abs(off)>.12?off:off*.02}
   if(clock>=SH.end){clock-=SH.end;if(zero!==null)zero+=SH.end;made=0}
-  held=Math.max(0,held-dt);mix+=((held>0?1:0)-mix)*(1-Math.exp(-dt*(held>0?5:.9)));for(const p of taps)p[2]+=dt;for(const p of taps)if(p[2]>5)p[3]=0;
-  if(!drag){idle+=dt;if(idle>8)turn=turn.map(v=>v*Math.exp(-dt*.5))}
-  const s=SH.at(clock);if(reduce)s.cam=SH.at(SH.end*.7).cam;
-  /* 描くのが間に合わないときは、少し粗くする */
-  slow+=((dt>.04?1:0)-slow)*.05;if(slow>.6&&quality>.6){quality-=.1;slow=0}
-  draw(clock,s,lineAt(s),turn,Math.min(1.5,devicePixelRatio||1)*quality);feed();requestAnimationFrame(frame)}
+  held=Math.max(0,held-dt);const s=soft(clock);if(reduce)s.cam=SH.at(SH.end*.7).cam;follow(dt,s);
+  if(!drag){idle+=dt;if(idle>8)for(const i of[0,1])aim[i]*=Math.exp(-dt*.5)}
+  tune(dt);tables(GRADE[grade][1]);draw(clock,s,lineAt(s),turn.map((v,i)=>v[0]+lean[i][0]),fine());feed();requestAnimationFrame(frame)}
 /* 作り置きは、始まりの静かな間に 1 つずつ */
-if(location.hash!=="#hold"){const L=[0,1,2,3,4,5].map(j=>["water",j]).concat([["low",0]]),x=new OfflineAudioContext(2,1,RATE),go=()=>{const q=L.shift();if(q){stock(x,...q);setTimeout(go,120)}};setTimeout(go,300)}
+if(!HOLD){const L=[0,1,2,3,4,5].map(j=>["water",j]).concat([["low",0]]),x=new OfflineAudioContext(2,1,RATE),go=()=>{const q=L.shift();if(q){crew[0]?crew[0].postMessage(["stock",q]):stock(x,...q);setTimeout(go,120)}};setTimeout(go,300)}
 /* 書き出しの道具は、時刻を決めて 1 コマずつ描かせる（#hold） */
-const shot=(t,dpr=1)=>{const s=SH.at(t);draw(t,s,s.y,[0,0],dpr)};
-if(location.hash!=="#hold")requestAnimationFrame(frame);
+const shot=(t,dpr=1)=>{const s=soft(t);draw(t,s,s.y,[0,0],dpr)};
+if(HOLD)tables(2048);else requestAnimationFrame(frame);
 </script></body></html>

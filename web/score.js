@@ -55,6 +55,9 @@ function grain(ctx,room,i,s,y,when){const r=dice(1000+i),show=Math.min(1,(s.zc+1
   /* 砂: 丸まっていく間だけ流れる */
   const dust=Math.max(s.m<1?key(s.e/EPS,[0,0],[.4,1],[1,0])*(1-s.m):0,s.m*key(s.a[1],[0,0],[.3,1],[1,0])*(1-s.a[2]))*show;
   if(dust>.02)gust(ctx,room,cloud(ctx,{bands:[{f:2600+900*r(),w:.9,gain:.026},{f:5200,w:.8,gain:.013}]},9500+i),{t:when+.3*r(),gain:dust*(.5+r()),rise:.25,decay:.9,pan:1.4*r()-.7})}
+/* 触れた音: 手の下から風が起こる。谷の底ほど低く長い。n: 何回目に触れたか */
+function reply(ctx,room,x,y,z,s,f,n){const H=s.m<.5?hillCut(y,s.e):deepCut(y,s.a),e=1/Math.max(.02,felt(H)),low=Math.max(0,Math.min(1,(.3-z)/1.1)),up=s.m<.5?1:2.5;
+  gust(ctx,room,cloud(ctx,{layers:[{H,ratio:up,fc:700-450*low,slope:1.5,width:.05,gain:.055*e}],bands:[{f:150-90*low,w:.8,gain:.05+.10*low},{f:900-500*low,w:1,gain:.02}]},n*31+5),{gain:f,rise:.07+.08*low,decay:2+3*low,pan:x*.7})}
 /* 出口: 響きは room の中。大きすぎる所だけを抑える */
 function guard(ctx,out){const v=ctx.createGain();v.gain.value=.45;const c=ctx.createDynamicsCompressor();c.threshold.value=-7;c.ratio.value=6;c.knee.value=6;c.attack.value=.004;c.release.value=.3;v.connect(c).connect(out);return v}
 /* 作品の音を通しで書き出す。15 秒ずつ同時に作って足し合わせ、響きを付けてから、出口を通す */
